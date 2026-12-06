@@ -16,7 +16,8 @@ const EDGE_X = 8.7;          // squad limit
 const SPAWN_Z = -86;
 const TILE_Z0 = -9.6, TILE_DZ = 3.2, TILE_N = 22;
 const MAX_Z = 650, MAX_S = 120, MAX_B = 1100, MAX_P = 1400, MAX_BIG = 24, MAX_CROWD = 620;
-const SHOOTERS = 34;         // soldiers that physically fire; extra soldiers add damage
+const SHOOTERS = 34;
+const FRONT_Z = -2.8;        // front rank of the squad: the horde cannot pass this line         // soldiers that physically fire; extra soldiers add damage
 const CELL = 2, GX0 = -10, GZ0 = -180, GCX = 10, GCZ = 100;
 
 const $ = s => document.querySelector(s);
@@ -36,14 +37,15 @@ const THEMES = [
   { name: 'Lava Gulf',       top: '#170404', bot: '#ff7a3a', fog: '#a8452a', sea: '#ff4d00', seaEm: '#ff3000', road: '#5b4c49', sun: 1.6, hemi: 0.7 },
 ];
 const ZDEF = {
-  walker:   { hp: 3,   spd: 4.4, r: 0.42, coin: 1, cost: 1, unlock: 1 },
-  runner:   { hp: 1.8, spd: 7.6, r: 0.4,  coin: 1, cost: 1, unlock: 2 },
-  brute:    { hp: 36,  spd: 2.6, r: 0.95, coin: 8, cost: 9, unlock: 3, scale: 2.3, big: true },
-  shielder: { hp: 3,   spd: 3.7, r: 0.45, coin: 2, cost: 2, unlock: 4, shield: 10 },
-  spitter:  { hp: 6,   spd: 3.6, r: 0.42, coin: 3, cost: 3, unlock: 6 },
-  bloater:  { hp: 16,  spd: 2.7, r: 0.7,  coin: 4, cost: 4, unlock: 8 },
-  armored:  { hp: 13,  spd: 3.3, r: 0.48, coin: 3, cost: 4, unlock: 10 },
-  boss:     { hp: 300, spd: 1.7, r: 1.9,  coin: 120, cost: 0, unlock: 5, scale: 4.6, big: true },
+  walker:   { hp: 3,   spd: 5.3, r: 0.42, coin: 1, cost: 1, unlock: 1 },
+  runner:   { hp: 1.8, spd: 8.8, r: 0.4,  coin: 1, cost: 1, unlock: 2 },
+  brute:    { hp: 36,  spd: 3.1, r: 1.05, coin: 8, cost: 9, unlock: 3, scale: 2.7, big: true },
+  shielder: { hp: 3,   spd: 4.5, r: 0.45, coin: 2, cost: 2, unlock: 4, shield: 10 },
+  spitter:  { hp: 6,   spd: 4.4, r: 0.42, coin: 3, cost: 3, unlock: 6 },
+  bloater:  { hp: 16,  spd: 3.4, r: 0.7,  coin: 4, cost: 4, unlock: 8 },
+  armored:  { hp: 13,  spd: 4.1, r: 0.48, coin: 3, cost: 4, unlock: 10 },
+  giant:    { hp: 120, spd: 2.2, r: 2.1,  coin: 45, cost: 0, unlock: 1, scale: 5.4, big: true },
+  boss:     { hp: 300, spd: 2.0, r: 2.3,  coin: 120, cost: 0, unlock: 5, scale: 6.2, big: true },
 };
 const NEW_ENEMY = {
   runner: 'Fast and fragile. Keep your aim up!', brute: 'A tanky giant. Focus fire!', shielder: 'Its shield soaks bullets. Break it first.',
@@ -51,9 +53,9 @@ const NEW_ENEMY = {
   armored: 'Small guns barely scratch it. Bring heavy weapons.',
 };
 const BOSSES = [
-  { name: 'WARLORD',     desc: 'Summons endless minions',  shirt: '#2a1a3a', scale: 4.6, hpM: 1.0, summon: ['walker', 'runner', 'shielder'] },
-  { name: 'ABOMINATION', desc: 'Births bloaters and spitters', shirt: '#3d5a1a', scale: 5.2, hpM: 1.2, summon: ['bloater', 'spitter', 'walker'] },
-  { name: 'TITAN',       desc: 'Ground-slams your squad!',  shirt: '#4a4f5e', scale: 5.6, hpM: 1.4, summon: ['armored', 'shielder', 'runner'], slam: true },
+  { name: 'WARLORD',     desc: 'Summons endless minions',  shirt: '#d0574a', scale: 6.2, hpM: 1.0, summon: ['walker', 'runner', 'shielder'] },
+  { name: 'ABOMINATION', desc: 'Births bloaters and spitters', shirt: '#93b552', scale: 6.8, hpM: 1.2, summon: ['bloater', 'spitter', 'walker'] },
+  { name: 'TITAN',       desc: 'Ground-slams your squad!',  shirt: '#9a8f86', scale: 7.4, hpM: 1.4, summon: ['armored', 'shielder', 'runner'], slam: true },
 ];
 BOSSES.forEach(b => { b.shirtC = new THREE.Color(b.shirt); });
 // 10 weapon tiers: unlocked permanently by clearing levels, evolved in-level by crates
@@ -432,8 +434,9 @@ function buildHumanoid(pal, zombie, extra, fat) {
   return g;
 }
 const U = { time: { value: 0 }, gun: { value: new THREE.Color(1, 1, 1) } };
-function animMaterial() {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.06 });
+function animMaterial(hipY = 0.42, shoY = 0.78, rough = 0.62) {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough, metalness: 0.06 });
+  m.customProgramCacheKey = () => `anim${hipY}_${shoY}`;
   m.onBeforeCompile = sh => {
     sh.uniforms.uTime = U.time; sh.uniforms.uGun = U.gun;
     sh.vertexShader = sh.vertexShader
@@ -447,7 +450,7 @@ function animMaterial() {
         else if (aPart > 2.5 && aPart < 3.5) objectNormal = rx(sw*.3)*objectNormal;
         else if (aPart > 3.5 && aPart < 4.5) objectNormal = rx(-sw*.3)*objectNormal;`)
       .replace('#include <begin_vertex>', `vec3 transformed = position;
-        vec3 hip = vec3(0.,.42,0.), sho = vec3(0.,.78,0.);
+        vec3 hip = vec3(0.,${hipY.toFixed(3)},0.), sho = vec3(0.,${shoY.toFixed(3)},0.);
         if (aPart > .5 && aPart < 1.5) transformed = rx(sw*.8)*(transformed-hip)+hip;
         else if (aPart > 1.5 && aPart < 2.5) transformed = rx(-sw*.8)*(transformed-hip)+hip;
         else if (aPart > 2.5 && aPart < 3.5) transformed = rx(sw*.3)*(transformed-sho)+sho;
@@ -475,18 +478,138 @@ function makeInst(geo, max, mat, shadow) {
 }
 const zGeo = buildHumanoid({ pants: '#3b3f52', shoe: '#22232b', shirt: '#ffffff', belt: '#2a2420', skin: '#8fa77e', eye: '#ff3b2e' }, true);
 const bGeo = buildHumanoid({ pants: '#3a1f1a', shoe: '#1d120f', shirt: '#ffffff', belt: '#1d120f', skin: '#d0554a', eye: '#ffe000' }, true);
-const sGeo = buildHumanoid({ pants: '#1d3f8a', shoe: '#14161f', shirt: '#ffffff', belt: '#14161f', skin: '#f1c9a0', helmet: '#b8bec8', gun: '#2a2f3a' }, false);
+function mergeParts(parts) {
+  const pos = [], nor = [], col = [], prt = [], msk = [], idx = []; let off = 0;
+  for (const [geo, c, part, mask] of parts) {
+    const C = new THREE.Color(c), pa = geo.attributes.position.array, na = geo.attributes.normal.array;
+    for (let i = 0; i < pa.length; i += 3) { pos.push(pa[i], pa[i + 1], pa[i + 2]); nor.push(na[i], na[i + 1], na[i + 2]); col.push(C.r, C.g, C.b); prt.push(part); msk.push(mask || 0); }
+    if (geo.index) for (const i of geo.index.array) idx.push(i + off); else for (let i = 0; i < pa.length / 3; i++) idx.push(i + off);
+    off += pa.length / 3;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('aPart', new THREE.Float32BufferAttribute(prt, 1)); g.setAttribute('aMask', new THREE.Float32BufferAttribute(msk, 1));
+  g.setIndex(idx); return g;
+}
+// ── realistic-proportion characters (≈1.75 m tall, head ≈ 1/7.5 of height), built from smooth primitives ──
+const HK = 0.7;   // world scale vs the old toy models, so gameplay sizes stay the same
+const X = (g, x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) => { g.scale(sx, sy, sz); if (rx) g.rotateX(rx); if (ry) g.rotateY(ry); if (rz) g.rotateZ(rz); g.translate(x, y, z); return g; };
+const capG = (r, l, q = 1) => new THREE.CapsuleGeometry(r, l, q > 0.6 ? 3 : 2, q > 0.6 ? 10 : 7), sphG = (r, q = 1) => new THREE.SphereGeometry(r, q > 0.6 ? 12 : 8, q > 0.6 ? 9 : 6), cylG = (a, b, h, n = 10) => new THREE.CylinderGeometry(a, b, h, n), boxG = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+// limb segment from point A to point B (capsule oriented along the segment)
+function limb(r, ax, ay, az, bx, by, bz, q) {
+  const dx = bx - ax, dy = by - ay, dz = bz - az, len = Math.hypot(dx, dy, dz), g = capG(r, Math.max(0.01, len), q);
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx / len, dy / len, dz / len)));
+  g.translate((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2); return g;
+}
+const HIP_Y = 0.92, SHO_Y = 1.42;
+function buildSoldierGeo() {
+  const UNI = '#ffffff', VEST = '#57472f', PACK = '#665638', BOOT = '#1d1f26', SKIN = '#e2b48f', METAL = '#25282f', GLOVE = '#2c2a28', P = [];
+  for (const [sx, part] of [[-1, 1], [1, 2]]) {
+    P.push([limb(0.078, sx * 0.1, 0.9, 0, sx * 0.105, 0.5, 0.01), UNI, part, 1]);           // thigh
+    P.push([limb(0.062, sx * 0.105, 0.5, 0.01, sx * 0.105, 0.11, -0.01), UNI, part, 1]);    // shin
+    P.push([X(sphG(0.07), sx * 0.105, 0.48, 0.06, 1, 0.9, 0.6), '#3b3f48', part]);           // knee pad
+    P.push([X(sphG(0.075), sx * 0.105, 0.06, 0.04, 1, 0.62, 1.75), BOOT, part]);             // boot
+  }
+  P.push([X(sphG(0.16), 0, 0.95, 0, 1.12, 0.7, 0.8), UNI, 0, 1]);                              // pelvis
+  P.push([X(capG(0.155, 0.28), 0, 1.2, 0, 1.15, 1, 0.74), UNI, 0, 1]);                        // torso
+  P.push([X(capG(0.162, 0.2), 0, 1.22, 0.005, 1.2, 1, 0.82), VEST, 0]);                      // plate carrier
+  for (const px of [-0.1, 0, 0.1]) P.push([X(boxG(0.08, 0.1, 0.05), px, 1.1, 0.14), '#4a3c27', 0]); // pouches
+  P.push([X(cylG(0.165, 0.165, 0.05, 14), 0, 1.0, 0, 1.1, 1, 0.82), '#2b2620', 0]);          // belt
+  P.push([X(capG(0.12, 0.16), 0, 1.24, -0.17, 1.25, 1, 0.68), PACK, 0]);                      // backpack
+  P.push([X(boxG(0.22, 0.05, 0.14), 0, 1.4, -0.17), '#4e4129', 0]);
+  P.push([X(cylG(0.05, 0.05, 0.3, 8), 0, 1.45, -0.15, 1, 1, 1, 0, 0, Math.PI / 2), '#3f4a2f', 0]); // bedroll
+  P.push([X(boxG(0.03, 0.18, 0.06), 0.12, 1.05, -0.12), '#3a3a3a', 0]);                       // canteen
+  for (const sx of [-1, 1]) P.push([X(sphG(0.08), sx * 0.2, 1.41, 0, 1, 0.9, 1), UNI, 0, 1]); // shoulders
+  P.push([X(cylG(0.048, 0.055, 0.1, 8), 0, 1.5, 0), SKIN, 5]);                                // neck
+  P.push([X(sphG(0.095), 0, 1.62, 0.01, 1, 1.18, 1.05), SKIN, 5]);                            // head
+  P.push([X(new THREE.SphereGeometry(0.122, 16, 9, 0, Math.PI * 2, 0, Math.PI * 0.55), 0, 1.65, 0, 1, 0.95, 1.1), '#aeb6c0', 5, 1]); // helmet
+  P.push([X(cylG(0.128, 0.128, 0.025, 16), 0, 1.655, -0.005, 1, 1, 1.12), '#9aa2ac', 5, 1]); // helmet rim
+  P.push([X(boxG(0.17, 0.045, 0.03), 0, 1.67, 0.12), '#1b1d22', 5]);                          // goggles
+  // left (support) arm + rifle (part 3), right (trigger) arm (part 4)
+  P.push([limb(0.052, -0.2, 1.4, 0, -0.2, 1.17, 0.12), UNI, 3, 1]);
+  P.push([limb(0.045, -0.2, 1.17, 0.12, -0.05, 1.21, 0.43), UNI, 3, 1]);
+  P.push([X(sphG(0.042), -0.05, 1.21, 0.45), GLOVE, 3]);
+  P.push([limb(0.052, 0.2, 1.4, 0, 0.19, 1.16, 0.08), UNI, 4, 1]);
+  P.push([limb(0.045, 0.19, 1.16, 0.08, 0.08, 1.18, 0.22), UNI, 4, 1]);
+  P.push([X(sphG(0.042), 0.07, 1.18, 0.24), GLOVE, 4]);
+  P.push([X(boxG(0.055, 0.09, 0.34), 0.05, 1.24, 0.3), UNI, 3, 2]);                          // receiver (weapon colour)
+  P.push([X(boxG(0.05, 0.08, 0.2), 0.08, 1.23, 0.06), UNI, 3, 2]);                           // stock
+  P.push([X(boxG(0.06, 0.065, 0.18), 0.05, 1.235, 0.52), METAL, 3]);                          // handguard
+  P.push([X(cylG(0.016, 0.016, 0.3, 8), 0.05, 1.25, 0.72, 1, 1, 1, Math.PI / 2), METAL, 3]); // barrel
+  P.push([X(cylG(0.026, 0.026, 0.06, 8), 0.05, 1.25, 0.88, 1, 1, 1, Math.PI / 2), METAL, 3]);
+  P.push([X(boxG(0.04, 0.13, 0.06), 0.05, 1.14, 0.33, 1, 1, 1, 0.25), METAL, 3]);            // magazine
+  P.push([X(cylG(0.024, 0.024, 0.14, 8), 0.05, 1.32, 0.27, 1, 1, 1, Math.PI / 2), METAL, 3]); // scope
+  return mergeParts(P);
+}
+// zombie: realistic build, hunched, arms reaching forward; o = { skin, pants, fat, extra(P) }
+function buildZombieGeo(o) {
+  const SKIN = o.skin || '#c9a493', PANTS = o.pants || '#2c3242', q = 0.5, P = [], f = o.fat ? 1.55 : 1;
+  for (const [sx, part] of [[-1, 1], [1, 2]]) {
+    P.push([limb(0.075 * (o.fat ? 1.3 : 1), sx * 0.1 * f, 0.88, 0, sx * 0.11, 0.48, 0.02, q), PANTS, part]);
+    P.push([limb(0.06 * (o.fat ? 1.25 : 1), sx * 0.11, 0.48, 0.02, sx * 0.11, 0.1, -0.02, q), PANTS, part]);
+    P.push([X(sphG(0.07, q), sx * 0.11, 0.05, 0.04, 1, 0.6, 1.7), '#2a2420', part]);
+  }
+  P.push([X(sphG(0.155, q), 0, 0.93, 0, 1.12 * f, 0.7, 0.8 * f), PANTS, 0]);
+  P.push([X(capG(0.15 * f, 0.26, q), 0, 1.18, 0.05, 1.12, 1, 0.74, 0.22), '#ffffff', 0, 1]);  // shirt (tinted per zombie), hunched
+  P.push([X(sphG(0.09, q), 0.06, 1.05, 0.12 * f, 1.2, 0.8, 0.5), SKIN, 0]);                   // torn shirt, exposed belly
+  for (const sx of [-1, 1]) P.push([X(sphG(0.078, q), sx * 0.19 * Math.min(f, 1.3), 1.37, 0.08), '#ffffff', 0, 1]);
+  P.push([limb(0.05, 0, 1.43, 0.08, 0, 1.52, 0.15, q), SKIN, 5]);                              // neck, pushed forward
+  P.push([X(sphG(0.095, q), 0, 1.6, 0.17, 1, 1.15, 1.08), SKIN, 5]);                           // bald head
+  P.push([X(boxG(0.11, 0.05, 0.08), 0, 1.5, 0.23), SKIN, 5]);                                  // jaw
+  P.push([X(boxG(0.07, 0.025, 0.02), 0, 1.53, 0.27), '#3a0c0c', 5]);                           // mouth
+  for (const sx of [-1, 1]) P.push([X(sphG(0.018, q), sx * 0.035, 1.62, 0.265), '#ff2a1e', 5]); // glowing eyes
+  for (const [sx, part] of [[-1, 3], [1, 4]]) {
+    const ax = sx * 0.19 * Math.min(f, 1.3);
+    P.push([limb(0.048 * (o.fat ? 1.3 : 1), ax, 1.38, 0.08, ax + sx * 0.01, 1.32, 0.36, q), SKIN, part]);
+    P.push([limb(0.042 * (o.fat ? 1.3 : 1), ax + sx * 0.01, 1.32, 0.36, ax - sx * 0.03, 1.3, 0.62, q), SKIN, part]);
+    P.push([X(sphG(0.045, q), ax - sx * 0.03, 1.3, 0.67, 1, 0.8, 1.2), SKIN, part]);
+  }
+  if (o.extra) o.extra(P);
+  return mergeParts(P);
+}
+// hulking mutant (brutes, giants, bosses): massive shoulders and gorilla arms, small head, bare flesh (tinted per boss)
+function buildHulkGeo() {
+  const FLESH = '#ffffff', DARK = '#3a2520', BONE = '#e9dfcc', P = [];
+  for (const [sx, part] of [[-1, 1], [1, 2]]) {
+    P.push([limb(0.14, sx * 0.2, 0.86, 0, sx * 0.22, 0.48, 0.04), FLESH, part, 1]);
+    P.push([limb(0.12, sx * 0.22, 0.48, 0.04, sx * 0.22, 0.12, -0.02), FLESH, part, 1]);
+    P.push([X(sphG(0.12), sx * 0.22, 0.07, 0.07, 1.1, 0.6, 1.5), FLESH, part, 1]);
+  }
+  P.push([X(sphG(0.27), 0, 0.92, 0, 1.15, 0.62, 0.9), DARK, 0]);                               // torn trousers
+  P.push([X(sphG(0.42), 0, 1.25, 0.06, 1.15, 0.95, 0.85), FLESH, 0, 1]);                       // chest / gut
+  P.push([X(sphG(0.33), 0, 1.58, -0.06, 1.55, 0.72, 0.95), FLESH, 0, 1]);                      // traps hump
+  for (const [bx, by, bz] of [[-0.18, 1.72, -0.25], [0, 1.78, -0.28], [0.18, 1.72, -0.25], [-0.1, 1.5, -0.36], [0.1, 1.5, -0.36]]) P.push([X(new THREE.ConeGeometry(0.05, 0.2, 6), bx, by, bz, 1, 1, 1, -0.9), BONE, 0]);
+  P.push([X(sphG(0.13), 0, 1.6, 0.32, 1.05, 1, 1), FLESH, 5, 1]);                              // small head, low and forward
+  P.push([X(boxG(0.2, 0.08, 0.12), 0, 1.5, 0.38), FLESH, 5, 1]);                                // jaw
+  for (let k = -2; k <= 2; k++) P.push([X(new THREE.ConeGeometry(0.014, 0.05, 4), k * 0.035, 1.54, 0.45, 1, 1, 1, Math.PI), BONE, 5]);
+  for (const sx of [-1, 1]) P.push([X(sphG(0.026), sx * 0.05, 1.64, 0.43), '#ffd21a', 5]);     // eyes
+  for (const [sx, part] of [[-1, 3], [1, 4]]) {
+    P.push([X(sphG(0.22), sx * 0.5, 1.48, 0.02), FLESH, part, 1]);                              // shoulder
+    P.push([limb(0.15, sx * 0.55, 1.45, 0.02, sx * 0.62, 1.05, 0.12), FLESH, part, 1]);        // upper arm
+    P.push([limb(0.17, sx * 0.62, 1.05, 0.12, sx * 0.6, 0.62, 0.26), FLESH, part, 1]);         // forearm
+    P.push([X(sphG(0.18), sx * 0.6, 0.52, 0.3, 1, 0.9, 1.1), FLESH, part, 1]);                 // fist
+  }
+  return mergeParts(P);
+}
+const sGeo = buildSoldierGeo();
+const rzGeo = buildZombieGeo({});
+const rShGeo = buildZombieGeo({ extra: P => { P.push([X(boxG(0.5, 0.78, 0.05), -0.1, 1.05, 0.72, 1, 1, 1, -0.08), '#8a94a2', 3]); P.push([X(boxG(0.36, 0.1, 0.06), -0.1, 1.24, 0.76), '#1c2a40', 3]); P.push([X(boxG(0.52, 0.05, 0.06), -0.1, 0.68, 0.74), '#ffcc1a', 3]); } });
+const rArGeo = buildZombieGeo({ skin: '#a9988a', pants: '#252a35', extra: P => { P.push([X(new THREE.SphereGeometry(0.12, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), 0, 1.63, 0.16, 1, 0.95, 1.1), '#4b5260', 5]); P.push([X(capG(0.16, 0.22, 0.5), 0, 1.2, 0.07, 1.2, 1, 0.82, 0.22), '#8d97a6', 0]); for (const sx of [-1, 1]) P.push([X(sphG(0.1, 0.5), sx * 0.21, 1.39, 0.08, 1.2, 0.8, 1.1), '#5b6372', 0]); } });
+const rBlGeo = buildZombieGeo({ skin: '#a8c46a', pants: '#3f4a2a', fat: true, extra: P => { for (const [x, y, z] of [[0.18, 1.2, 0.3], [-0.14, 1.05, 0.3], [0.05, 0.98, 0.33], [-0.2, 1.28, 0.25], [0.24, 1.0, 0.25]]) P.push([X(sphG(0.07, 0.5), x, y, z), '#e4ff6a', 0]); } });
+const rSpGeo = buildZombieGeo({ skin: '#7fb04e', pants: '#2f3a2a', extra: P => { P.push([X(sphG(0.17, 0.5), 0, 1.28, -0.2, 1.2, 1, 0.8), '#b6ef5a', 0]); P.push([X(sphG(0.1, 0.5), 0.12, 1.5, -0.12), '#b6ef5a', 0]); P.push([X(sphG(0.04, 0.5), 0, 1.5, 0.28), '#d6ff3a', 5]); } });
+const hulkGeo = buildHulkGeo();
 const ZPAL = { pants: '#3b3f52', shoe: '#22232b', shirt: '#ffffff', belt: '#2a2420', skin: '#8fa77e', eye: '#ff3b2e' };
 const shGeo = buildHumanoid(ZPAL, true, P => { P(.78, 1.0, .09, 0, .68, .5, '#7d8794', 3); P(.8, .1, .1, 0, 1.0, .51, '#ffcc1a', 3); P(.8, .1, .1, 0, .36, .51, '#ffcc1a', 3); P(.1, .5, .04, 0, .68, .56, '#4a525e', 3); });
 const arGeo = buildHumanoid({ ...ZPAL, skin: '#7a8a6e', pants: '#2c2f3a' }, true, P => { P(.36, .16, .36, 0, 1.16, 0, '#4b5260', 5); P(.38, .05, .05, 0, 1.03, .17, '#1b1d22', 5); P(.5, .34, .32, 0, .66, 0, '#9aa4b4', 0); P(.2, .1, .26, -.32, .88, 0, '#5b6372', 0); P(.2, .1, .26, .32, .88, 0, '#5b6372', 0); });
 const blGeo = buildHumanoid({ ...ZPAL, skin: '#9ccc5a', pants: '#4a5a2a', eye: '#ffe14d' }, true, P => { for (const [x, y] of [[.2, .78], [-.16, .6], [.05, .52], [-.22, .86], [.26, .5]]) P(.14, .14, .08, x, y, .28, '#e4ff6a', 0); }, true);
 const spGeo = buildHumanoid({ ...ZPAL, skin: '#64b046', pants: '#2f3a2a', eye: '#d6ff3a' }, true, P => { P(.22, .1, .04, 0, .9, .16, '#d6ff3a', 5); P(.34, .3, .18, 0, .74, -.2, '#a8e84a', 0); P(.18, .16, .1, 0, .98, -.2, '#a8e84a', 0); });
 const charMat = animMaterial();
-const zMesh = makeInst(zGeo, MAX_Z, charMat, true);
+const humMat = animMaterial(HIP_Y, SHO_Y, 0.66), hulkMat = animMaterial(0.88, 1.46, 0.55);
+const zMesh = makeInst(rzGeo, MAX_Z, humMat, true);
 const crowdMesh = makeInst(zGeo, MAX_CROWD, charMat, false);
-const bigMesh = makeInst(bGeo, MAX_BIG, charMat, true);
-const sMesh = makeInst(sGeo, MAX_S, charMat, true);
-const shMesh = makeInst(shGeo, 160, charMat, true), arMesh = makeInst(arGeo, 160, charMat, true), blMesh = makeInst(blGeo, 90, charMat, true), spMesh = makeInst(spGeo, 90, charMat, true);
+const bigMesh = makeInst(hulkGeo, MAX_BIG, hulkMat, true);
+const sMesh = makeInst(sGeo, MAX_S, humMat, true);
+const shMesh = makeInst(rShGeo, 160, humMat, true), arMesh = makeInst(rArGeo, 160, humMat, true), blMesh = makeInst(rBlGeo, 90, humMat, true), spMesh = makeInst(rSpGeo, 90, humMat, true);
 const ZMESH = { walker: zMesh, runner: zMesh, shielder: shMesh, armored: arMesh, bloater: blMesh, spitter: spMesh };
 const ZMESHES = [zMesh, shMesh, arMesh, blMesh, spMesh];
 const globMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.28, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 3.2, 0.5), toneMapped: false }), 80);
@@ -495,8 +618,8 @@ const MAX_ARC = 600;
 const arcGeo = new THREE.BufferGeometry(); arcGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_ARC * 6), 3).setUsage(THREE.DynamicDrawUsage));
 const arcLines = new THREE.LineSegments(arcGeo, new THREE.LineBasicMaterial({ color: new THREE.Color(1.6, 2.6, 6), toneMapped: false, transparent: true }));
 arcLines.frustumCulled = false; scene.add(arcLines);
-const SHIRTS = ['#6b7f99', '#8a5a4a', '#5a7a5a', '#7a6a9a', '#9a8a6a', '#4a5a6a', '#a06a6a'].map(c => new THREE.Color(c));
-const RUNNER_SHIRT = new THREE.Color('#d8452e'), SOLDIER_SHIRT = new THREE.Color('#2f6fe8'), BRUTE_SHIRT = new THREE.Color('#5a2a2a'), BOSS_SHIRT = new THREE.Color('#2a1a3a');
+const SHIRTS = ['#3c4a63', '#2f3a4f', '#4a5568', '#5b4a44', '#3d4f45', '#55607a', '#6b5a5a', '#2a3346'].map(c => new THREE.Color(c));
+const RUNNER_SHIRT = new THREE.Color('#d8452e'), SOLDIER_SHIRT = new THREE.Color('#2f6fe8'), BRUTE_SHIRT = new THREE.Color('#c9725f'), BOSS_SHIRT = new THREE.Color('#2a1a3a');
 
 const bulletMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.11, 0.11, 1.0), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), MAX_B);
 bulletMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX_B * 3), 3);
@@ -552,9 +675,9 @@ function drawLabel(s, hp, max, col, name) {
 function genLevel(L) {
   const R = mulberry32(L * 7919 + 13);
   const theme = Math.floor((L - 1) / 5) % THEMES.length;
-  const baseMul = 1 + 0.42 * (L - 1) + 0.034 * Math.min(L - 1, 30) ** 2, hpMul = baseMul * (1 + 0.24 * (tierFor(L) - 1)), tileMul = baseMul * (1 + 0.1 * (tierFor(L) - 1));
+  const baseMul = 1 + 0.42 * (L - 1) + 0.034 * Math.min(L - 1, 30) ** 2, hpMul = 1.25 * baseMul * (1 + 0.24 * (tierFor(L) - 1)), tileMul = baseMul * (1 + 0.1 * (tierFor(L) - 1));
   const spdMul = 1 + Math.min(L, 40) * 0.02;
-  const units = Math.round(110 + L * 48);
+  const units = Math.round(135 + L * 60);
   const T = 36 + Math.min(L * 2, 40);
   const boss = L % 5 === 0;
   const types = [['walker', 10]];
@@ -568,17 +691,19 @@ function genLevel(L) {
   const pick = () => { let r = R() * tw; for (const t of types) if ((r -= t[1]) < 0) return t[0]; return 'walker'; };
   const fill = u => { const m = []; while (u > 0) { const t = pick(); m.push(t); u -= ZDEF[t].cost; } return m; };
   const ev = []; let total = 0;
-  const n = Math.round(T / 2.1), mainU = units * (boss ? 0.72 : 0.8);
+  const n = Math.round(T / 1.55), mainU = units * (boss ? 0.72 : 0.8);
   const wts = []; for (let i = 0; i < n; i++) wts.push(0.45 + i / n + (R() < 0.15 ? 0.7 : 0));
   const ws = wts.reduce((a, b) => a + b, 0);
   for (let i = 0; i < n; i++) {
     const m = fill(Math.max(1, Math.round(mainU * wts[i] / ws))); total += m.length;
-    ev.push({ t: 1.5 + i * (T - 6) / n + R() * 0.8, k: 'cluster', x: (R() - 0.5) * 6, m });
+    ev.push({ t: 0.6 + i * (T - 6) / n + R() * 0.6, k: 'cluster', x: (R() - 0.5) * 6, m });
   }
   ev.push({ t: T - 2.2, k: 'banner', text: boss ? 'BOSS INCOMING!' : 'FINAL WAVE!', col: '#ff4a3d', alarm: true });
   const fin = units * (boss ? 0.28 : 0.2);
   [0, 1, 2].forEach(i => { const m = fill(Math.round(fin / 3)); total += m.length; ev.push({ t: T + i * 0.7, k: 'cluster', x: [-3, 0, 3][(i + L) % 3], m }); });
   if (boss) { total += 1; ev.push({ t: T + 1.6, k: 'boss' }); }
+  const giants = boss ? (L >= 10 ? 1 : 0) : 1 + (L >= 6 ? 1 : 0) + (L >= 14 ? 1 : 0);
+  for (let g = 0; g < giants; g++) { total += 1; ev.push({ t: T * [0.42, 0.7, 0.2][g] + R() * 2, k: 'giant', x: [0, (R() - 0.5) * 4, (R() - 0.5) * 4][g] }); }
   let ct = 5, ci = 0;
   while (ct < T - 3) { ev.push({ t: ct, k: 'crate', x: (R() - 0.5) * 7, i: ci++ }); ct += 11.5 - Math.min(L, 12) * 0.15 + R() * 2.5; }
   let pt = 6.5 + R() * 2;
@@ -753,18 +878,20 @@ function spawnZombie(type, x, z) {
 }
 function spawnBig(type, x, z) {
   if (G.bigs.length >= MAX_BIG) return null;
-  const d = ZDEF[type], boss = type === 'boss';
-  const bk = boss ? BOSSES[(Math.max(1, Math.floor(G.L / 5)) - 1) % BOSSES.length] : null;
-  const hp = d.hp * G.cfg.hpMul * (boss ? (1 + G.L * 0.1) * bk.hpM : 1) * (1 + 0.05 * (G.L - 1));
-  const lab = makeLabel(boss ? 4.6 : 2.6, boss ? 2.0 : 1.15);
-  const b = { id: uid++, type, bk, x: clamp(x, -LANE_X + 1, LANE_X - 1), z, hp, maxHp: hp, spd: d.spd * G.cfg.spdMul, r: boss ? d.r * bk.scale / 4.6 : d.r, sc: boss ? bk.scale : d.scale, ph: Math.random() * TAU, flash: 0, dead: false, dying: 0, lab, summon: 3, smash: 0, slam: 4 };
-  drawLabel(lab, hp, hp, boss ? '#ff2b6a' : '#ff3b3b', bk && bk.name);
+  const d = ZDEF[type], boss = type === 'boss', giant = type === 'giant', named = boss || giant;
+  const bk = boss ? BOSSES[(Math.max(1, Math.floor(G.L / 5)) - 1) % BOSSES.length] : giant ? BOSSES[(G.L + (G.giantN = (G.giantN || 0) + 1)) % BOSSES.length] : null;
+  const hp = d.hp * G.cfg.hpMul * (boss ? (1 + G.L * 0.1) * bk.hpM : giant ? (1 + G.L * 0.05) * bk.hpM : 1) * (1 + 0.05 * (G.L - 1));
+  const lab = makeLabel(named ? 4.6 : 2.6, named ? 2.0 : 1.15);
+  const sc = boss ? bk.scale : giant ? d.scale * bk.scale / 6.2 : d.scale;
+  const b = { id: uid++, type, bk, x: clamp(x, -LANE_X + 1, LANE_X - 1), z, hp, maxHp: hp, spd: d.spd * G.cfg.spdMul, r: boss ? d.r * sc / 6.2 : named ? d.r * sc / d.scale : d.r, sc, ph: Math.random() * TAU, flash: 0, dead: false, dying: 0, lab, summon: 3, smash: 0.6, slam: 4 };
+  drawLabel(lab, hp, hp, named ? '#ff2b6a' : '#ff3b3b', bk && (giant ? 'GIANT ' + bk.name : bk.name));
   G.bigs.push(b);
   if (boss) { G.shake = 1; G.fovK = 1; Snd.alarm(); banner(bk.name + '!', bk.desc, '#ff4a3d'); buzz(120); }
+  if (giant) { G.shake = 0.7; G.fovK = 0.8; Snd.alarm(); banner('GIANT INCOMING!', 'Focus fire on the big one!', '#ff7a3d'); buzz(80); }
   return b;
 }
 // adaptive pressure: a bigger squad faces a tougher horde, so soldiers act as a life buffer
-const dyn = () => (1 + G.soldiers.length / 40) * (1 + 0.12 * Math.min(G.L - 1, 30));
+const dyn = () => (1 + G.soldiers.length / 40) * (1 + 0.15 * Math.min(G.L - 1, 30));
 function spawnCluster(cx, members) {
   G.spawnLeft -= members.length;
   members.forEach((type, i) => { const a = i * 2.39996, r = Math.sqrt(i) * 0.62; spawnZombie(type, cx + Math.cos(a) * r, SPAWN_Z + Math.sin(a) * r * 1.4 - 1); });
@@ -909,6 +1036,7 @@ function forZombiesNear(x, z, r, fn) {
 }
 
 // ───────────────────────────── combat ─────────────────────────────
+const ATK_CD = { walker: 1.0, runner: 0.75, shielder: 1.1, spitter: 1.2, armored: 0.9 };
 const HEAVY = { x: 1, r: 1, g: 1, z: 1, t: 1, l: 1 };
 function hitZombie(e, dmg, kind) {
   if (e.dead) return;
@@ -1001,11 +1129,11 @@ function hitBig(b, dmg, kind) {
   b.hp -= dmg; b.flash = 0.06;
   if (b.hp <= 0) {
     b.dead = true; b.dying = 0.001; G.kills++;
-    const boss = b.type === 'boss';
+    const boss = b.type === 'boss' || b.type === 'giant';
     for (let i = 0; i < (boss ? 10 : 3); i++) explode(b.x + rand(-1.5, 1.5) * (boss ? 1.5 : 0.5), b.z + rand(-1, 1), boss ? 2.4 : 1.4, 0, boss);
     debris(b.x, 1.5, b.z, new THREE.Color('#d0554a'), boss ? 40 : 14, 6, 0.35, 1.0, 8);
     for (let i = 0; i < ZDEF[b.type].coin; i++) reward(1);
-    if (boss) { G.slow = 0.25; G.slowT = 1.3; banner(`${b.bk.name} DOWN!`, `+${ZDEF.boss.coin} coins`, '#ffd23f'); Snd.win(); }
+    if (boss) { G.slow = 0.25; G.slowT = 1.3; G.fovK = 1; banner(`${b.type === 'giant' ? 'GIANT ' : ''}${b.bk.name} DOWN!`, `+${ZDEF[b.type].coin} coins`, '#ffd23f'); Snd.win(); buzz(90); }
     else floatText(b.x, 3, b.z, 'BRUTE DOWN!', '#ffd23f', 24);
   }
 }
@@ -1063,8 +1191,8 @@ function aimAt(x, z, spd) {
   let best = null, bs = 1e9;
   for (const c of G.crates) { const dz = z - c.z, dx = c.x - x; if (dz > 1 && dz < 70 && Math.abs(dx) < 1.3) { const sc = dz - 12; if (sc < bs) { bs = sc; best = c; } } }
   for (const pt of G.ports) { if (pt.neg || pt.dead) continue; const dz = z - pt.z, dx = pt.x - x; if (dz > 1 && dz < 55 && Math.abs(dx) < PORT_W / 2 + 0.4) { const sc = dz - 8; if (sc < bs) { bs = sc; best = pt; } } }
-  for (const b of G.bigs) { if (b.dead) continue; const dz = z - b.z, dx = b.x - x; if (dz < 1 || dz > 65 || Math.abs(dx) > b.r + 1 + dz * 0.07) continue; const sc = dz - 5 + Math.abs(dx) * 2; if (sc < bs) { bs = sc; best = b; } }
-  for (const e of G.zombies) { if (e.dead) continue; const dz = z - e.z; if (dz < 1 || dz > 65) continue; const dx = e.x - x; if (Math.abs(dx) > 1.3 + dz * 0.07) continue; const sc = dz + Math.abs(dx) * 5; if (sc < bs) { bs = sc; best = e; } }
+  for (const b of G.bigs) { if (b.dead) continue; const dz = z - b.z, dx = b.x - x; if (dz < 0.05 || dz > 65 || Math.abs(dx) > b.r + 1 + dz * 0.07) continue; const sc = dz - 5 + Math.abs(dx) * 2; if (sc < bs) { bs = sc; best = b; } }
+  for (const e of G.zombies) { if (e.dead) continue; const dz = z - e.z; if (dz < 0.05 || dz > 65) continue; const dx = e.x - x; if (Math.abs(dx) > 1.3 + dz * 0.07) continue; const sc = dz + Math.abs(dx) * 5; if (sc < bs) { bs = sc; best = e; } }
   if (!best) return rand(-0.003, 0.003);
   // never pick a shot whose path crosses a red port
   for (const pt of G.ports) {
@@ -1083,7 +1211,7 @@ function fireOnce() {
   const nS = Math.min(S.length, SHOOTERS); G.shot = ((G.shot || 0) + 1) % nS;
   const s = S[G.shot];   // front ranks fire in rotation
   const n = S.length, lv = G.wlvl, boost = (1 + Math.max(0, n - SHOOTERS) / SHOOTERS * 0.45) * G.extraDmg;
-  const dm = dmgMult() * (1 + 0.3 * (lv - 1)) * boost, x = s.x + 0.08, z = s.z - 0.8;
+  const dm = dmgMult() * (1 + 0.3 * (lv - 1)) * boost, x = s.x + 0.08, z = s.z - 0.45;
   let per = 2.0; const c = WEAPONS[G.weapon].col, sp = 1 + 0.15 * (lv - 1);
   switch (G.weapon) {
     case 'pistol': addBullet(x, z, aimAt(x, z, 76), 76, dm * 0.76, 'b', { c, len: 0.9 }); per = 2.7 * sp; break;
@@ -1143,6 +1271,7 @@ function update(rdt) {
     else if (e.k === 'crate') spawnCrate(e);
     else if (e.k === 'ports') spawnPorts(e);
     else if (e.k === 'boss') { G.spawnLeft--; spawnBig('boss', 0, SPAWN_Z + 2); }
+    else if (e.k === 'giant') { G.spawnLeft--; spawnBig('giant', e.x, SPAWN_Z + 2); }
     else if (e.k === 'banner') { banner(e.text, null, e.col); if (e.alarm) Snd.alarm(); }
   }
 
@@ -1183,11 +1312,11 @@ function update(rdt) {
       continue;
     }
     e.flash -= dt;
-    let vz = e.spd, vx = 0;
+    let vz = e.spd * (e.z < -48 ? 1.7 : 1), vx = 0;
     if (e.kb > 0) { vz -= e.kb * (e.type === 'armored' || e.shield > 0 ? 2 : 4); e.kb = Math.max(0, e.kb - dt * 12); }
     e.halt = false;
     if (e.type === 'spitter' && e.z > e.stopZ) { vz = Math.min(vz, 0); e.halt = true; if (live) { e.cd -= dt; if (e.cd <= 0) { e.cd = 2.8; spit(e); } } }
-    if (e.z > -16 && !e.halt) vx = clamp(sq.x - e.x, -e.spd * 0.6, e.spd * 0.6);
+    if (e.z > -16 && !e.halt) { const lat = e.z > FRONT_Z - e.r - 0.4 ? 1.1 : 0.6; vx = clamp(sq.x - e.x, -e.spd * lat, e.spd * lat); }
     if (live || G.state === 'won') { e.x += vx * dt; e.z += vz * dt; }
     // separation
     const gx = Math.floor((e.x - GX0) / CELL), gz = Math.floor((e.z - GZ0) / CELL); let chk = 0;
@@ -1205,17 +1334,21 @@ function update(rdt) {
     }
     const lim = e.z < TILE_Z0 + 1.5 ? LANE_X : EDGE_X;
     e.x = clamp(e.x, -lim, lim);
-    if (live && e.z > -3) front.push(e);
+    if (G.soldiers.length) { const line = FRONT_Z - e.r - 0.2; if (e.z > line) e.z = line; }
+    if (live && e.z > FRONT_Z - 3.5) front.push(e);
   }
   // contact: zombies vs soldiers
   for (const e of front) {
     if (e.dead) continue;
-    for (const s of G.soldiers) {
-      if (s.dead || s.joining) continue;
-      const ox = s.x - e.x, oz = s.z - e.z;
-      if (ox * ox + oz * oz < (e.r + 0.3) ** 2) { if (e.type === 'bloater') { bloaterBoom(e, true); break; } s.dead = true; killZombie(e, true); soldierDown(s); break; }
-    }
-    if (!e.dead && e.z > 3.5) { e.dead = true; e.dying = 0.001; }
+    let best = null, bd = 1e9;
+    for (const s of G.soldiers) { if (s.dead) continue; const d = (s.x - e.x) ** 2 + (s.z - e.z) ** 2; if (d < bd) { bd = d; best = s; } }
+    const reach = e.r + 0.6;
+    if (best && bd < reach * reach) {
+      if (e.type === 'bloater') { bloaterBoom(e, true); continue; }
+      if (!e.biting) { e.biting = true; e.atk = 0.45; }
+      e.atk -= dt;
+      if (e.atk <= 0) { e.atk = ATK_CD[e.type] || 1.0; best.dead = true; soldierDown(best); spark(best.x, 0.9, best.z, [3, 0.4, 0.3], 3, 2.5, 0.25); }
+    } else e.biting = false;
   }
   // bigs
   for (const b of G.bigs) {
@@ -1223,7 +1356,8 @@ function update(rdt) {
     b.flash -= dt;
     if (live) {
       if (b.z > -14) b.x += clamp(sq.x - b.x, -b.spd, b.spd) * dt;
-      b.z += b.spd * dt;
+      b.z += b.spd * (b.z < -50 ? 1.6 : 1) * dt;
+      if (G.soldiers.length) { const line = FRONT_Z - b.r * 0.85; if (b.z > line) { b.z = line; b.atLine = true; } else b.atLine = false; }
       const lim = b.z < TILE_Z0 + 1.5 ? LANE_X - b.r * 0.4 : EDGE_X; b.x = clamp(b.x, -lim, lim);
       if (b.type === 'boss') {
         b.summon -= dt;
@@ -1242,13 +1376,14 @@ function update(rdt) {
         }
       }
       b.smash -= dt;
-      for (const s of G.soldiers) {
-        if (s.dead || s.joining) continue;
-        if (Math.hypot(s.x - b.x, s.z - b.z) < b.r + 0.25) { s.dead = true; soldierDown(s); hitBig(b, 1.5 * G.cfg.hpMul * dmgMult(), 's'); if (b.smash <= 0) { b.smash = 0.4; G.shake = Math.max(G.shake, 0.35); ringFx(b.x, b.z, b.r * 1.6, 0.3); } }
+      if (b.atLine && b.smash <= 0) {   // stomp the front rank
+        b.smash = b.type === 'brute' ? 1.1 : 1.3; b.stomp = 0.25; let k = 0; const maxK = b.type === 'brute' ? 2 : 4;
+        for (const s of G.soldiers) if (!s.dead && k < maxK && Math.hypot(s.x - b.x, s.z - b.z) < b.r + 1.5) { s.dead = true; soldierDown(s); k++; }
+        G.shake = Math.max(G.shake, 0.5); ringFx(b.x, b.z + b.r * 0.7, b.r * 1.7, 0.3); glow(b.x, 0.4, b.z + b.r * 0.7, b.r * 3, 0.2, [1.6, 1.2, 1]); Snd.punch(); buzz(60);
       }
-      if (b.z > 3) { for (const s of G.soldiers) if (!s.dead) { s.dead = true; soldierDown(s); } }
+      if (b.stomp > 0) b.stomp -= dt;
     }
-    drawLabel(b.lab, b.hp, b.maxHp, b.type === 'boss' ? '#ff2b6a' : '#ff3b3b', b.bk && b.bk.name);
+    drawLabel(b.lab, b.hp, b.maxHp, b.bk ? '#ff2b6a' : '#ff3b3b', b.bk && (b.type === 'giant' ? 'GIANT ' + b.bk.name : b.bk.name));
   }
   // grid rebuild
   for (const c of grid) c.length = 0;
@@ -1309,7 +1444,9 @@ function update(rdt) {
   const B = G.bullets;
   for (let i = 0; i < B.length; i++) {
     const b = B[i]; if (b.dead) continue;
-    b.pz = b.z; b.x += b.vx * dt; b.z += b.vz * dt; b.life -= dt;
+    b.life -= dt; const nst = Math.max(1, Math.ceil(Math.hypot(b.vx, b.vz) * dt / 0.5)), sdt = dt / nst;
+    for (let st = 0; st < nst && !b.dead; st++) {
+    b.pz = b.z; b.x += b.vx * sdt; b.z += b.vz * sdt;
     if (b.z < SPAWN_Z - 6 || Math.abs(b.x) > 9.2 || b.life <= 0) { b.dead = true; continue; }
     if (b.k === 'r' && Math.random() < 0.18) debris(b.x, 0.8, b.z + 0.4, SMOKE, 1, 0.4, 0.14, 0.35, 0.6);
     for (const g of G.gates) if (!(b.gm & g.bit) && b.pz > g.z && b.z <= g.z && Math.abs(b.x - g.x) < g.w / 2) { b.gm |= g.bit; multiply(b, g); }
@@ -1370,6 +1507,7 @@ function update(rdt) {
     } else if (Math.abs(b.x - COL_X) < 1.2) {
       if (G.barrier && !G.barrier.dead) { if (b.z <= G.barrier.z + 0.7) { if (b.k === 'r') explode(b.x, b.z, b.aoe, 0); hitBarrier(b.dmg); b.dead = true; } }
       else { const t = G.cols.right.find(t => !t.dead); if (t && b.z <= t.z + 0.2) { if (b.k === 'r') explode(b.x, b.z, b.aoe, 0); hitTile(t, b.dmg); b.dead = true; } }
+    }
     }
   }
 
@@ -1497,6 +1635,7 @@ function render() {
   G.camX = G.camX === undefined ? sx * 0.35 : G.camX + (sx * 0.35 - G.camX) * 0.14;
   camera.position.set(G.camX + rand(-sh, sh) * 0.6, 19 + zoom * 2.2 + rand(-sh, sh) * 0.4, 18.5 + zoom * 1.8);
   camera.lookAt(G.camX * 0.85, 0, -20);
+  if (window.HB && HB.camOv) { camera.position.set(...HB.camOv.pos); camera.lookAt(...HB.camOv.look); }
   const fov = 62 + (G.fovK || 0) * 5; if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
   gradePass.uniforms.uHurt.value = G.hurt || 0;
   sun.position.set(sx * 0.3 + 10, 32, 14); sun.target.position.set(sx * 0.3, 0, -16);
@@ -1514,8 +1653,9 @@ function render() {
     m.userData.n++;
     let rx = 0, y = 0, ry = 0;
     if (e.dead) { rx = -Math.min(1.45, e.dying * 7); y = (e.dy || 0) - Math.max(0, e.dying - 0.85) * 2.4; ry = e.rot || 0; }
+    else if (e.biting) rx = 0.28 + Math.sin(G.time * 13 + e.ph) * 0.18;
     else if (e.flash > 0) rx = -0.22;
-    setInst(m, i, e.x, y, e.z, rx, ry, e.s);
+    setInst(m, i, e.x, y, e.z, rx, ry, e.s * HK);
     e.col.toArray(m.instanceColor.array, i * 3);
     m.userData.anim.setXYZW(i, e.ph, e.dead || e.halt ? 2 : (e.type === 'runner' ? 16 : e.type === 'bloater' ? 7 : 10), e.flash > 0 ? 0.8 : 0, e.dead ? 0 : e.halt ? 0.25 : 0.85);
   }
@@ -1527,10 +1667,11 @@ function render() {
   for (const b of G.bigs) {
     let rx = 0, y = 0;
     if (b.dead) { rx = -Math.min(1.5, b.dying * 2.5); y = -Math.max(0, b.dying - 0.6) * 3; }
-    setInst(bigMesh, n, b.x, y, b.z, rx, 0, b.sc);
+    else if (b.stomp > 0) { rx = 0.35 * Math.sin(b.stomp / 0.25 * Math.PI); y = 0.3 * Math.sin(b.stomp / 0.25 * Math.PI); }
+    setInst(bigMesh, n, b.x, y, b.z, rx, 0, b.sc * 0.66);
     (b.bk ? b.bk.shirtC : BRUTE_SHIRT).toArray(bigMesh.instanceColor.array, n * 3);
     ba.setXYZW(n, b.ph, b.dead ? 0 : 6, b.flash > 0 ? 0.6 : 0, b.dead ? 0 : 0.7);
-    b.lab.position.set(b.x, b.sc * 1.25 + 0.9 + y, b.z); b.lab.visible = !b.dead;
+    b.lab.position.set(b.x, b.sc * 1.22 + 0.9 + y, b.z); b.lab.visible = !b.dead;
     n++;
   }
   bigMesh.count = n; bigMesh.instanceMatrix.needsUpdate = true; bigMesh.instanceColor.needsUpdate = true; ba.needsUpdate = true;
@@ -1549,7 +1690,7 @@ function render() {
   const sa = sMesh.userData.anim; n = 0;
   let nbm = 0, nf = 0;
   for (const s of G.soldiers) {
-    let sc = 1.26 + tier * 0.012, fl = 0;
+    let sc = (1.26 + tier * 0.012) * HK, fl = 0;
     if (s.tp > 0) {   // teleport-in: pop into the slot inside a beam of light
       const e = 1 - s.tp / 0.5; sc *= e < 0.35 ? e / 0.35 * 1.18 : 1 + 0.18 * (1 - (e - 0.35) / 0.65); fl = s.tp / 0.5;
       setInst(beamMesh, nbm++, s.x, 0, s.z, 0, 0, 0.5 + e * 0.9, 0.3 + 8 * (1 - e));
@@ -1557,7 +1698,7 @@ function render() {
     setInst(sMesh, n, s.x, 0, s.z + s.rc * 0.09, 0, Math.PI, sc);
     armor.toArray(sMesh.instanceColor.array, n * 3);
     sa.setXYZW(n, s.ph, 13, fl * 0.9, 0.12 + G.sq.moving * 0.75);
-    if (s.mf > 0) { setInst(flashMesh, nf, s.x + 0.1, 0.97, s.z - 1.05, rand(0, 3), rand(0, 3), rand(0.7, 1.35)); flashMesh.instanceColor.array.set([wc[0] * 0.7 + 0.6, wc[1] * 0.7 + 0.5, wc[2] * 0.7 + 0.3], nf * 3); nf++; }
+    if (s.mf > 0) { setInst(flashMesh, nf, s.x - 0.05, 1.1, s.z - 0.85, rand(0, 3), rand(0, 3), rand(0.7, 1.35)); flashMesh.instanceColor.array.set([wc[0] * 0.7 + 0.6, wc[1] * 0.7 + 0.5, wc[2] * 0.7 + 0.3], nf * 3); nf++; }
     n++;
   }
   sMesh.count = n; sMesh.instanceMatrix.needsUpdate = true; sMesh.instanceColor.needsUpdate = true; sa.needsUpdate = true;
