@@ -43,6 +43,7 @@
 
   <div id="combo" class="hidden"><b>0</b><span>COMBO</span></div>
   <div id="banner" class="hidden"><b></b><span></span></div>
+  <div id="streak" class="hidden"><b></b><span></span></div>
 
   <button id="strikeBtn" class="hidden" aria-label="Airstrike">
     <span class="inner">
@@ -53,7 +54,7 @@
 
   <div id="hint" class="hidden">
     <b>Drag to move your squad</b>
-    <span>Shoot the <em class="b">+1</em> tiles to recruit soldiers, fire through the <em>x2</em> gate, and smash <em>POWER</em> crates to evolve your gun!</span>
+    <span>Shoot the <em class="b">+1</em> tiles to recruit soldiers, break the <em class="b">+</em> ports, <b class="r">avoid the red &minus; ports</b>, fire through the <em>x2</em> gate and smash <em>POWER</em> crates!</span>
   </div>
 
   <!-- Main menu -->
@@ -75,6 +76,7 @@
       <button id="shopBtn" class="btn blue">UPGRADES</button>
       <button id="sndBtn" class="btn dark">SOUND ON</button>
     </div>
+    <button id="giftBtn" class="btn gift">DAILY GIFT</button>
     <div class="pill coins menu-coins"><span class="coin-ico"></span><b id="menuCoins">0</b></div>
   </div>
 
@@ -100,6 +102,8 @@
         <div><span>Squad</span><b id="wSquad">0</b></div>
         <div><span>Coins</span><b id="wCoins">0</b></div>
       </div>
+      <div id="bonusBar" class="bonus"><div class="segs"><i>x2</i><i>x3</i><i class="hot">x5</i><i>x3</i><i>x2</i></div><div id="needle" class="needle"></div></div>
+      <button id="claimBtn" class="btn green">TAP TO MULTIPLY!</button>
       <p id="winUnlock" class="unlock hidden"></p>
       <button id="nextBtn" class="btn big">NEXT LEVEL</button>
       <div class="row">
