@@ -6,11 +6,39 @@ A 3D squad-shooter built with **Three.js**: hold the bridge over the sea against
 - **Drag** (touch), **move the mouse**, or use **← / →** (A / D) to steer your squad. Shooting is automatic.
 - Shoot the blue **+1** tiles on the left to recruit soldiers. Break the striped **vault** on the right to reach gold **+N** tiles and purple **x2 SQUAD** tiles.
 - Fire through the moving **x2 gate** to double every bullet that passes through it.
-- Smash **weapon crates** rolling down the lane: SMG, Shotgun, Laser, Rockets (up to Lv3).
-- **Punch traps** on the sides wipe out rows of zombies. Brutes and **Warlord bosses** (every 5th level) show their HP.
+- Smash **POWER crates** rolling down the lane: each one powers your gun up a star; a 4th crate **evolves** it to the next tier (max one tier above your unlocked arsenal, then OVERCHARGE).
+- **Punch traps** on the sides wipe out rows of zombies. Brutes and bosses (every 5th level) show their HP.
 - Kills charge the **AIRSTRIKE** (button or Space).
 - Your soldiers are your lives: when the horde reaches the squad, soldiers fall. Lose them all and you're overrun.
 - Earn coins every run (even when you lose) and spend them on permanent **Upgrades**.
+
+## Weapon tiers
+Beating levels permanently unlocks a stronger starting weapon, and your squad's armor color changes with it:
+
+| Tier | Weapon | Unlocks after | Style |
+|---|---|---|---|
+| 1 | Pistol | start | single shots |
+| 2 | Rifle | L1 | faster, harder |
+| 3 | SMG | L2 | bullet spray |
+| 4 | Shotgun | L4 | pellet cone |
+| 5 | Minigun | L6 | bullet hose |
+| 6 | Laser | L8 | piercing beams |
+| 7 | Plasma | L10 | piercing splash orbs |
+| 8 | Rockets | L12 | big explosions |
+| 9 | Tesla | L15 | chain lightning |
+| 10 | Railgun | L18 | pierces the whole lane |
+
+## Enemies
+| Enemy | First seen | Notes |
+|---|---|---|
+| Walker | L1 | the basic horde |
+| Runner | L2 | fast and fragile |
+| Brute | L3 | giant tank with an HP label |
+| Shielder | L4 | riot shield soaks bullets until broken (rockets/railgun ignore it) |
+| Spitter | L6 | stops at range and lobs acid at your squad |
+| Bloater | L8 | explodes: on your squad if it reaches you, on the horde if you pop it |
+| Armored | L10 | small arms do 40%; heavy weapons hit full |
+| Bosses | every 5th level | **Warlord** (summons minions), **Abomination** (births bloaters and spitters), **Titan** (ground-slams your squad) |
 
 Five worlds (Harbor Run, Sunset Pier, Midnight Bridge, Toxic Bay, Lava Gulf) cycle every five levels, with endless rising difficulty.
 Progress is saved in `localStorage`. Graphics auto-drop to LOW on slow devices (toggle in the pause menu).

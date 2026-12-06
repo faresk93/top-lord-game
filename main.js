@@ -35,18 +35,42 @@ const THEMES = [
   { name: 'Lava Gulf',       top: '#170404', bot: '#ff7a3a', fog: '#a8452a', sea: '#ff4d00', seaEm: '#ff3000', road: '#5b4c49', sun: 1.6, hemi: 0.7 },
 ];
 const ZDEF = {
-  walker: { hp: 3,   spd: 4.4, r: 0.42, coin: 1, cost: 1 },
-  runner: { hp: 1.8, spd: 7.6, r: 0.4, coin: 1, cost: 1 },
-  brute:  { hp: 36,  spd: 2.6, r: 0.95, coin: 8, cost: 9, scale: 2.3, big: true },
-  boss:   { hp: 300, spd: 1.7, r: 1.9,  coin: 120, cost: 0, scale: 4.6, big: true },
+  walker:   { hp: 3,   spd: 4.4, r: 0.42, coin: 1, cost: 1, unlock: 1 },
+  runner:   { hp: 1.8, spd: 7.6, r: 0.4,  coin: 1, cost: 1, unlock: 2 },
+  brute:    { hp: 36,  spd: 2.6, r: 0.95, coin: 8, cost: 9, unlock: 3, scale: 2.3, big: true },
+  shielder: { hp: 3,   spd: 3.7, r: 0.45, coin: 2, cost: 2, unlock: 4, shield: 10 },
+  spitter:  { hp: 6,   spd: 3.6, r: 0.42, coin: 3, cost: 3, unlock: 6 },
+  bloater:  { hp: 16,  spd: 2.7, r: 0.7,  coin: 4, cost: 4, unlock: 8 },
+  armored:  { hp: 13,  spd: 3.3, r: 0.48, coin: 3, cost: 4, unlock: 10 },
+  boss:     { hp: 300, spd: 1.7, r: 1.9,  coin: 120, cost: 0, unlock: 5, scale: 4.6, big: true },
 };
+const NEW_ENEMY = {
+  runner: 'Fast and fragile. Keep your aim up!', brute: 'A tanky giant. Focus fire!', shielder: 'Its shield soaks bullets. Break it first.',
+  spitter: 'Spits acid at your squad from range!', bloater: 'Explodes on contact. Pop it early, its blast hurts the horde too.',
+  armored: 'Small guns barely scratch it. Bring heavy weapons.',
+};
+const BOSSES = [
+  { name: 'WARLORD',     desc: 'Summons endless minions',  shirt: '#2a1a3a', scale: 4.6, hpM: 1.0, summon: ['walker', 'runner', 'shielder'] },
+  { name: 'ABOMINATION', desc: 'Births bloaters and spitters', shirt: '#3d5a1a', scale: 5.2, hpM: 1.2, summon: ['bloater', 'spitter', 'walker'] },
+  { name: 'TITAN',       desc: 'Ground-slams your squad!',  shirt: '#4a4f5e', scale: 5.6, hpM: 1.4, summon: ['armored', 'shielder', 'runner'], slam: true },
+];
+BOSSES.forEach(b => { b.shirtC = new THREE.Color(b.shirt); });
+// 10 weapon tiers: unlocked permanently by clearing levels, evolved in-level by crates
 const WEAPONS = {
-  rifle:   { name: 'Rifle',     short: 'RIFLE',   unlock: 1, col: [0.5, 2.2, 3.2] },
-  smg:     { name: 'SMG',       short: 'SMG',     unlock: 1, col: [0.6, 3.2, 0.8] },
-  shotgun: { name: 'Shotgun',   short: 'SHOTGUN', unlock: 2, col: [3.2, 2.4, 0.4] },
-  laser:   { name: 'Laser',     short: 'LASER',   unlock: 3, col: [2.6, 0.6, 3.4] },
-  rocket:  { name: 'Rockets',   short: 'ROCKETS', unlock: 4, col: [3.4, 1.2, 0.3] },
+  pistol:  { tier: 1,  name: 'Pistol',  short: 'PISTOL',  unlock: 1,  col: [0.6, 1.8, 3.0] },
+  rifle:   { tier: 2,  name: 'Rifle',   short: 'RIFLE',   unlock: 2,  col: [0.5, 2.4, 3.4] },
+  smg:     { tier: 3,  name: 'SMG',     short: 'SMG',     unlock: 3,  col: [0.6, 3.2, 0.8] },
+  shotgun: { tier: 4,  name: 'Shotgun', short: 'SHOTGUN', unlock: 5,  col: [3.2, 2.4, 0.4] },
+  minigun: { tier: 5,  name: 'Minigun', short: 'MINIGUN', unlock: 7,  col: [3.4, 1.5, 0.4] },
+  laser:   { tier: 6,  name: 'Laser',   short: 'LASER',   unlock: 9,  col: [2.6, 0.6, 3.4] },
+  plasma:  { tier: 7,  name: 'Plasma',  short: 'PLASMA',  unlock: 11, col: [0.4, 3.4, 2.4] },
+  rocket:  { tier: 8,  name: 'Rockets', short: 'ROCKETS', unlock: 13, col: [3.4, 1.2, 0.3] },
+  tesla:   { tier: 9,  name: 'Tesla',   short: 'TESLA',   unlock: 16, col: [1.2, 1.9, 4.2] },
+  railgun: { tier: 10, name: 'Railgun', short: 'RAILGUN', unlock: 19, col: [3.0, 3.2, 4.2] },
 };
+const WLIST = Object.keys(WEAPONS);
+const tierFor = lvl => WLIST.filter(w => WEAPONS[w].unlock <= lvl).length;
+const ARMOR = ['#3a7cf0', '#2f6fe8', '#2a5fd0', '#2350bb', '#1d3f8a', '#26307a', '#3b2a7a', '#22222e', '#3a1e1e', '#e0a81a'].map(c => new THREE.Color(c));
 const ICONS = {
   dmg: '<svg viewBox="0 0 24 24"><path d="M12 2l2.4 6.6L21 9l-5 4.3L17.5 21 12 17.3 6.5 21 8 13.3 3 9l6.6-.4z"/></svg>',
   rate: '<svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>',
@@ -70,10 +94,11 @@ const SAVE_KEY = 'hordebreaker3d.v1';
 const save = (() => {
   let s = {};
   try { s = JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch (e) { s = {}; }
-  s = Object.assign({ maxLevel: 1, coins: 0, up: {}, stars: {}, sound: true, seen: {}, gfx: 'high' }, s);
+  s = Object.assign({ maxLevel: 1, coins: 0, up: {}, stars: {}, sound: true, seen: {}, gfx: 'high', tier: 1 }, s);
   s.up = Object.assign({ dmg: 0, rate: 0, army: 0, recruit: 0, coin: 0, strike: 0 }, s.up);
   return s;
 })();
+save.tier = Math.max(save.tier || 1, tierFor(save.maxLevel));
 function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* storage unavailable */ } }
 
 // ───────────────────────────── audio (synthesised) ─────────────────────────────
@@ -123,9 +148,11 @@ const Snd = (() => {
       if (!on && musicOn) { musicOn = false; clearInterval(timer); }
     },
     shoot(w) {
-      if (!ok('shoot', w === 'smg' ? 55 : 75)) return;
+      if (!ok('shoot', w === 'smg' || w === 'minigun' ? 50 : 75)) return;
       if (w === 'rocket') noise(0.25, 0.12, 1800);
-      else if (w === 'laser') tone(1500, 300, 0.09, 'sawtooth', 0.03);
+      else if (w === 'railgun') { tone(2400, 90, 0.3, 'sawtooth', 0.05); noise(0.2, 0.1, 6000); }
+      else if (w === 'tesla') { tone(rand(1800, 2600), 400, 0.08, 'square', 0.025); noise(0.06, 0.06, 8000, 'highpass'); }
+      else if (w === 'laser' || w === 'plasma') tone(w === 'plasma' ? 900 : 1500, 200, 0.1, 'sawtooth', 0.03);
       else if (w === 'shotgun') noise(0.12, 0.13, 3500);
       else { noise(0.05, 0.08, 4500); tone(700, 200, 0.04, 'square', 0.02); }
     },
@@ -133,6 +160,9 @@ const Snd = (() => {
     tile() { if (ok('tile', 40)) tone(rand(1000, 1200), 1600, 0.05, 'sine', 0.05); },
     recruit() { if (ok('recruit', 60)) { tone(660, 660, 0.06, 'square', 0.05); tone(990, 990, 0.1, 'square', 0.05, ac.currentTime + 0.06); } },
     hit() { if (ok('hit', 45)) noise(0.04, 0.05, 5000); },
+    clang() { if (ok('clang', 60)) { tone(1800, 1400, 0.06, 'square', 0.03); } },
+    splat() { if (ok('splat', 80)) { noise(0.25, 0.25, 1200); tone(180, 60, 0.2, 'sine', 0.2); } },
+    spit() { if (ok('spit', 120)) { noise(0.15, 0.08, 2500, 'bandpass'); } },
     gate() { if (ok('gate', 70)) tone(rand(900, 1300), 1800, 0.05, 'sine', 0.03); },
     boom() { if (ok('boom', 70)) { noise(0.5, 0.35, 900); tone(110, 30, 0.35, 'sine', 0.3); } },
     punch() { if (ok('punch', 100)) { noise(0.3, 0.35, 1400); tone(200, 50, 0.25, 'square', 0.15); } },
@@ -274,24 +304,26 @@ function applyTheme(i) {
 }
 
 // ───────────────────────────── character geometry ─────────────────────────────
-function buildHumanoid(pal, zombie) {
+function buildHumanoid(pal, zombie, extra, fat) {
   const parts = [];
   const P = (w, h, d, x, y, z, col, part, mask) => parts.push({ w, h, d, x, y, z, col: new THREE.Color(col), part, mask: mask || 0 });
   P(.15, .42, .17, -.1, .21, 0, pal.pants, 1); P(.15, .42, .17, .1, .21, 0, pal.pants, 2);
   P(.17, .09, .24, -.1, .045, .03, pal.shoe, 1); P(.17, .09, .24, .1, .045, .03, pal.shoe, 2);
-  P(.44, .42, .26, 0, .63, 0, pal.shirt, 0, 1);
-  P(.46, .08, .28, 0, .45, 0, pal.belt, 0);
+  if (fat) { P(.72, .58, .54, 0, .7, 0, pal.shirt, 0, 1); P(.74, .08, .56, 0, .44, 0, pal.belt, 0); }
+  else { P(.44, .42, .26, 0, .63, 0, pal.shirt, 0, 1); P(.46, .08, .28, 0, .45, 0, pal.belt, 0); }
+  const ax = fat ? .44 : .29;
   P(.3, .3, .3, 0, .99, 0, pal.skin, 5);
   if (zombie) {
-    P(.12, .12, .46, -.29, .78, .2, pal.skin, 3); P(.12, .12, .46, .29, .78, .2, pal.skin, 4);
+    P(.12, .12, .46, -ax, .78, .2, pal.skin, 3); P(.12, .12, .46, ax, .78, .2, pal.skin, 4);
     P(.07, .05, .02, -.07, 1.01, .155, pal.eye, 5); P(.07, .05, .02, .07, 1.01, .155, pal.eye, 5);
     P(.16, .04, .02, 0, .91, .155, '#2a0a0a', 5);
   } else {
-    P(.34, .13, .34, 0, 1.15, 0, pal.helmet, 5); P(.36, .05, .38, 0, 1.08, .02, pal.helmet, 5);
+    P(.34, .13, .34, 0, 1.15, 0, pal.helmet, 5, 1); P(.36, .05, .38, 0, 1.08, .02, pal.helmet, 5, 1);
     P(.12, .12, .36, -.22, .72, .16, pal.shirt, 3, 1); P(.12, .12, .36, .22, .72, .16, pal.shirt, 4, 1);
-    P(.09, .13, .64, .06, .74, .38, pal.gun, 3); P(.06, .06, .2, .06, .74, .78, '#111', 3);
+    P(.11, .15, .66, .06, .74, .38, '#ffffff', 3, 2); P(.07, .07, .22, .06, .76, .8, '#222', 3); P(.06, .1, .2, .06, .86, .3, '#222', 3);
     P(.2, .05, .02, 0, 1.0, .155, '#111', 5);
   }
+  if (extra) extra(P);
   const pos = [], nor = [], col = [], prt = [], msk = [], idx = []; let off = 0;
   for (const p of parts) {
     const b = new THREE.BoxGeometry(p.w, p.h, p.d); b.translate(p.x, p.y, p.z);
@@ -309,14 +341,14 @@ function buildHumanoid(pal, zombie) {
   g.setIndex(idx);
   return g;
 }
-const U = { time: { value: 0 } };
+const U = { time: { value: 0 }, gun: { value: new THREE.Color(1, 1, 1) } };
 function animMaterial() {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = sh => {
-    sh.uniforms.uTime = U.time;
+    sh.uniforms.uTime = U.time; sh.uniforms.uGun = U.gun;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
-        uniform float uTime; attribute float aPart; attribute float aMask; attribute vec4 aAnim;
+        uniform float uTime; uniform vec3 uGun; attribute float aPart; attribute float aMask; attribute vec4 aAnim;
         mat3 rx(float a){ float c=cos(a), s=sin(a); return mat3(1.,0.,0., 0.,c,s, 0.,-s,c); }`)
       .replace('#include <begin_vertex>', `vec3 transformed = position;
         float sw = sin(uTime*aAnim.y + aAnim.x) * aAnim.w;
@@ -329,8 +361,9 @@ function animMaterial() {
         if (aPart > 4.5) transformed.x += sin(uTime*aAnim.y*.5 + aAnim.x)*.035*aAnim.w;`)
       .replace('#include <color_vertex>', `vColor = color;
         #ifdef USE_INSTANCING_COLOR
-          vColor *= mix(vec3(1.), instanceColor.xyz, aMask);
+          vColor *= mix(vec3(1.), instanceColor.xyz, step(.5, aMask) * step(aMask, 1.5));
         #endif
+        if (aMask > 1.5) vColor *= uGun;
         vColor = mix(vColor, vec3(3.), aAnim.z);`);
   };
   return m;
@@ -347,12 +380,26 @@ function makeInst(geo, max, mat, shadow) {
 }
 const zGeo = buildHumanoid({ pants: '#3b3f52', shoe: '#22232b', shirt: '#ffffff', belt: '#2a2420', skin: '#8fa77e', eye: '#ff3b2e' }, true);
 const bGeo = buildHumanoid({ pants: '#3a1f1a', shoe: '#1d120f', shirt: '#ffffff', belt: '#1d120f', skin: '#d0554a', eye: '#ffe000' }, true);
-const sGeo = buildHumanoid({ pants: '#1d3f8a', shoe: '#14161f', shirt: '#ffffff', belt: '#14161f', skin: '#f1c9a0', helmet: '#1f4fb8', gun: '#2a2f3a' }, false);
+const sGeo = buildHumanoid({ pants: '#1d3f8a', shoe: '#14161f', shirt: '#ffffff', belt: '#14161f', skin: '#f1c9a0', helmet: '#b8bec8', gun: '#2a2f3a' }, false);
+const ZPAL = { pants: '#3b3f52', shoe: '#22232b', shirt: '#ffffff', belt: '#2a2420', skin: '#8fa77e', eye: '#ff3b2e' };
+const shGeo = buildHumanoid(ZPAL, true, P => { P(.78, 1.0, .09, 0, .68, .5, '#7d8794', 3); P(.8, .1, .1, 0, 1.0, .51, '#ffcc1a', 3); P(.8, .1, .1, 0, .36, .51, '#ffcc1a', 3); P(.1, .5, .04, 0, .68, .56, '#4a525e', 3); });
+const arGeo = buildHumanoid({ ...ZPAL, skin: '#7a8a6e', pants: '#2c2f3a' }, true, P => { P(.36, .16, .36, 0, 1.16, 0, '#4b5260', 5); P(.38, .05, .05, 0, 1.03, .17, '#1b1d22', 5); P(.5, .34, .32, 0, .66, 0, '#9aa4b4', 0); P(.2, .1, .26, -.32, .88, 0, '#5b6372', 0); P(.2, .1, .26, .32, .88, 0, '#5b6372', 0); });
+const blGeo = buildHumanoid({ ...ZPAL, skin: '#9ccc5a', pants: '#4a5a2a', eye: '#ffe14d' }, true, P => { for (const [x, y] of [[.2, .78], [-.16, .6], [.05, .52], [-.22, .86], [.26, .5]]) P(.14, .14, .08, x, y, .28, '#e4ff6a', 0); }, true);
+const spGeo = buildHumanoid({ ...ZPAL, skin: '#64b046', pants: '#2f3a2a', eye: '#d6ff3a' }, true, P => { P(.22, .1, .04, 0, .9, .16, '#d6ff3a', 5); P(.34, .3, .18, 0, .74, -.2, '#a8e84a', 0); P(.18, .16, .1, 0, .98, -.2, '#a8e84a', 0); });
 const charMat = animMaterial();
 const zMesh = makeInst(zGeo, MAX_Z, charMat, true);
 const crowdMesh = makeInst(zGeo, MAX_CROWD, charMat, false);
 const bigMesh = makeInst(bGeo, MAX_BIG, charMat, true);
 const sMesh = makeInst(sGeo, MAX_S, charMat, true);
+const shMesh = makeInst(shGeo, 160, charMat, true), arMesh = makeInst(arGeo, 160, charMat, true), blMesh = makeInst(blGeo, 90, charMat, true), spMesh = makeInst(spGeo, 90, charMat, true);
+const ZMESH = { walker: zMesh, runner: zMesh, shielder: shMesh, armored: arMesh, bloater: blMesh, spitter: spMesh };
+const ZMESHES = [zMesh, shMesh, arMesh, blMesh, spMesh];
+const globMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.28, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 3.2, 0.5), toneMapped: false }), 80);
+globMesh.frustumCulled = false; globMesh.count = 0; scene.add(globMesh);
+const MAX_ARC = 600;
+const arcGeo = new THREE.BufferGeometry(); arcGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_ARC * 6), 3).setUsage(THREE.DynamicDrawUsage));
+const arcLines = new THREE.LineSegments(arcGeo, new THREE.LineBasicMaterial({ color: new THREE.Color(1.6, 2.6, 6), toneMapped: false, transparent: true }));
+arcLines.frustumCulled = false; scene.add(arcLines);
 const SHIRTS = ['#6b7f99', '#8a5a4a', '#5a7a5a', '#7a6a9a', '#9a8a6a', '#4a5a6a', '#a06a6a'].map(c => new THREE.Color(c));
 const RUNNER_SHIRT = new THREE.Color('#d8452e'), SOLDIER_SHIRT = new THREE.Color('#2f6fe8'), BRUTE_SHIRT = new THREE.Color('#5a2a2a'), BOSS_SHIRT = new THREE.Color('#2a1a3a');
 
@@ -379,10 +426,11 @@ function makeLabel(w, h) {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true })); s.scale.set(w, h, 1); s.renderOrder = 10;
   s.userData = { c, t, last: -1 }; scene.add(s); return s;
 }
-function drawLabel(s, hp, max, col) {
+function drawLabel(s, hp, max, col, name) {
   const v = Math.max(0, Math.ceil(hp)); if (s.userData.last === v) return; s.userData.last = v;
   const g = s.userData.c.getContext('2d'); g.clearRect(0, 0, 256, 112);
-  outlined(g, String(v), 128, 40, 64, '#fff', '#140b26', 12);
+  if (name) { outlined(g, name, 128, 16, 26, '#ffd23f', '#140b26', 6); outlined(g, String(v), 128, 50, 50, '#fff', '#140b26', 10); }
+  else outlined(g, String(v), 128, 40, 64, '#fff', '#140b26', 12);
   g.fillStyle = '#140b26'; rr(g, 28, 78, 200, 28, 12); g.fill();
   g.fillStyle = col || '#ff3b3b'; rr(g, 33, 83, Math.max(12, 190 * clamp(hp / max, 0, 1)), 18, 9); g.fill();
   s.userData.t.needsUpdate = true;
@@ -392,7 +440,7 @@ function drawLabel(s, hp, max, col) {
 function genLevel(L) {
   const R = mulberry32(L * 7919 + 13);
   const theme = Math.floor((L - 1) / 5) % THEMES.length;
-  const hpMul = 1 + 0.38 * (L - 1) + 0.024 * Math.min(L - 1, 30) ** 2;
+  const baseMul = 1 + 0.42 * (L - 1) + 0.034 * Math.min(L - 1, 30) ** 2, hpMul = baseMul * (1 + 0.24 * (tierFor(L) - 1)), tileMul = baseMul * (1 + 0.1 * (tierFor(L) - 1));
   const spdMul = 1 + Math.min(L, 40) * 0.02;
   const units = Math.round(110 + L * 48);
   const T = 36 + Math.min(L * 2, 40);
@@ -400,6 +448,10 @@ function genLevel(L) {
   const types = [['walker', 10]];
   if (L >= 2) types.push(['runner', 2 + L * 0.3]);
   if (L >= 3) types.push(['brute', 0.25 + L * 0.03]);
+  if (L >= 4) types.push(['shielder', 1.4 + L * 0.1]);
+  if (L >= 6) types.push(['spitter', 0.7 + L * 0.05]);
+  if (L >= 8) types.push(['bloater', 0.7 + L * 0.05]);
+  if (L >= 10) types.push(['armored', 0.9 + L * 0.07]);
   const tw = types.reduce((s, t) => s + t[1], 0);
   const pick = () => { let r = R() * tw; for (const t of types) if ((r -= t[1]) < 0) return t[0]; return 'walker'; };
   const fill = u => { const m = []; while (u > 0) { const t = pick(); m.push(t); u -= ZDEF[t].cost; } return m; };
@@ -416,9 +468,9 @@ function genLevel(L) {
   [0, 1, 2].forEach(i => { const m = fill(Math.round(fin / 3)); total += m.length; ev.push({ t: T + i * 0.7, k: 'cluster', x: [-3, 0, 3][(i + L) % 3], m }); });
   if (boss) { total += 1; ev.push({ t: T + 1.6, k: 'boss' }); }
   let ct = 5, ci = 0;
-  while (ct < T - 3) { ev.push({ t: ct, k: 'crate', x: (R() - 0.5) * 7, i: ci++ }); ct += 10 - Math.min(L, 12) * 0.2 + R() * 2.5; }
+  while (ct < T - 3) { ev.push({ t: ct, k: 'crate', x: (R() - 0.5) * 7, i: ci++ }); ct += 11.5 - Math.min(L, 12) * 0.15 + R() * 2.5; }
   ev.sort((a, b) => a.t - b.t);
-  return { L, theme, hpMul, spdMul, ev, total, T, boss };
+  return { L, theme, hpMul, tileMul, spdMul, ev, total, T, boss };
 }
 
 // ───────────────────────────── level objects (tiles, gates, traps, crates) ─────────────────────────────
@@ -441,12 +493,12 @@ function buildLevelObjects(cfg) {
   const cols = { left: [], right: [] };
   for (let i = 0; i < TILE_N; i++) {
     const val = L >= 6 && i % 4 === 3 ? 2 : 1;
-    cols.left.push(makeTile(-COL_X, TILE_Z0 - i * TILE_DZ, 'add', val, 'blue', (2.6 + i * 0.12) * Math.pow(cfg.hpMul, 0.75) * rec * val));
+    cols.left.push(makeTile(-COL_X, TILE_Z0 - i * TILE_DZ, 'add', val, 'blue', (2.6 + i * 0.12) * Math.pow(cfg.tileMul, 0.75) * rec * val));
   }
   for (let i = 0; i < TILE_N - 2; i++) {
     const isMul = L >= 3 && (i === 4 || i === 13) && R() < 0.85;
     const val = isMul ? 2 : [2, 3, 3, 4, 5][Math.min(4, Math.floor(i / 4))] + Math.floor(L / 6);
-    const hp = (isMul ? 60 : 3.2 * val) * Math.pow(cfg.hpMul, 0.8) * rec * (1 + i * 0.03);
+    const hp = (isMul ? 60 : 3.2 * val) * Math.pow(cfg.tileMul, 0.8) * rec * (1 + i * 0.03);
     cols.right.push(makeTile(COL_X, TILE_Z0 - 3.2 - i * TILE_DZ, isMul ? 'mul' : 'add', val, isMul ? 'purple' : 'gold', hp));
   }
   let barrier = null;
@@ -456,7 +508,7 @@ function buildLevelObjects(cfg) {
     const gear = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.25, 10), new THREE.MeshStandardMaterial({ color: 0xffd23f, metalness: 0.7, roughness: 0.3 })); gear.rotation.x = Math.PI / 2; gear.position.set(0, 1.0, 0.72); grp.add(gear);
     for (let k = 0; k < 10; k++) { const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.3, 0.25), gear.material); const a = k / 10 * TAU; tooth.position.set(Math.cos(a) * 0.85, 1.0 + Math.sin(a) * 0.85, 0.72); tooth.rotation.z = a; grp.add(tooth); }
     levelGroup.add(grp);
-    const hp = 26 * cfg.hpMul;
+    const hp = 26 * cfg.tileMul;
     const lab = makeLabel(2.6, 1.15); levelGroup.add(lab); lab.position.set(COL_X, 2.9, TILE_Z0 + 1.2);
     barrier = { x: COL_X, z: TILE_Z0 + 1.2, hp, maxHp: hp, grp, gear, lab, flash: 0, dead: false };
     drawLabel(lab, hp, hp, '#ffc21a');
@@ -523,7 +575,7 @@ function newRun(L, state) {
   G = {
     L, cfg, state: state || 'play', t: 0, time: G ? G.time : 0, ev: 0, ...objs,
     zombies: [], bigs: [], soldiers: [], bullets: [], parts: [], sparks: [], crates: [], missiles: [], texts: [],
-    sq: { x: 0, tx: 0, moving: 0 }, fireT: 0, weapon: 'rifle', wlvl: 1, rateBoost: 1,
+    sq: { x: 0, tx: 0, moving: 0 }, fireT: 0, weapon: WLIST[clamp(save.tier, 1, WLIST.length) - 1], wlvl: 1, rateBoost: 1, globs: [], arcs: [],
     kills: 0, total: cfg.total, spawnLeft: cfg.total, coinsEarned: 0, coinFrac: 0, peak: 0,
     combo: 0, comboT: 0, bestCombo: 0, strike: 0, shake: 0, slow: 1, slowT: 0, endT: 0, paused: false, shown: false, extraDmg: 1,
   };
@@ -568,40 +620,42 @@ function spawnZombie(type, x, z) {
   if (G.zombies.length >= MAX_Z) return null;
   const hp = d.hp * cfg.hpMul * dyn();
   const e = { id: uid++, type, x: clamp(x, -LANE_X, LANE_X), z, hp, maxHp: hp, spd: d.spd * cfg.spdMul * rand(0.88, 1.12), r: d.r, ph: Math.random() * TAU, flash: 0, kb: 0, dead: false, dying: 0, s: rand(1.2, 1.4), col: type === 'runner' ? RUNNER_SHIRT : SHIRTS[(Math.random() * SHIRTS.length) | 0] };
+  if (type === 'shielder') e.shield = e.shieldMax = ZDEF.shielder.shield * cfg.hpMul * dyn();
+  if (type === 'spitter') { e.cd = rand(1, 2.5); e.stopZ = rand(-34, -22); }
+  if (type === 'bloater') e.s = rand(1.1, 1.25);
+  if (type === 'armored') e.s = rand(1.3, 1.4);
   G.zombies.push(e); return e;
 }
 function spawnBig(type, x, z) {
   if (G.bigs.length >= MAX_BIG) return null;
   const d = ZDEF[type], boss = type === 'boss';
-  const hp = d.hp * G.cfg.hpMul * (boss ? 1 + G.L * 0.06 : 1) * (1 + 0.05 * (G.L - 1));
-  const lab = makeLabel(boss ? 4.4 : 2.6, boss ? 1.9 : 1.15);
-  const b = { id: uid++, type, x: clamp(x, -LANE_X + 1, LANE_X - 1), z, hp, maxHp: hp, spd: d.spd * G.cfg.spdMul, r: d.r, sc: d.scale, ph: Math.random() * TAU, flash: 0, dead: false, dying: 0, lab, summon: 3, smash: 0 };
-  drawLabel(lab, hp, hp, boss ? '#ff2b6a' : '#ff3b3b');
+  const bk = boss ? BOSSES[(Math.max(1, Math.floor(G.L / 5)) - 1) % BOSSES.length] : null;
+  const hp = d.hp * G.cfg.hpMul * (boss ? (1 + G.L * 0.1) * bk.hpM : 1) * (1 + 0.05 * (G.L - 1));
+  const lab = makeLabel(boss ? 4.6 : 2.6, boss ? 2.0 : 1.15);
+  const b = { id: uid++, type, bk, x: clamp(x, -LANE_X + 1, LANE_X - 1), z, hp, maxHp: hp, spd: d.spd * G.cfg.spdMul, r: boss ? d.r * bk.scale / 4.6 : d.r, sc: boss ? bk.scale : d.scale, ph: Math.random() * TAU, flash: 0, dead: false, dying: 0, lab, summon: 3, smash: 0, slam: 4 };
+  drawLabel(lab, hp, hp, boss ? '#ff2b6a' : '#ff3b3b', bk && bk.name);
   G.bigs.push(b);
-  if (boss) { G.shake = 1; Snd.alarm(); banner('WARLORD!', 'Focus fire on the giant', '#ff4a3d'); }
+  if (boss) { G.shake = 1; Snd.alarm(); banner(bk.name + '!', bk.desc, '#ff4a3d'); }
   return b;
 }
 // adaptive pressure: a bigger squad faces a tougher horde, so soldiers act as a life buffer
-const dyn = () => (1 + G.soldiers.length / 40) * (1 + 0.07 * Math.min(G.L - 1, 25));
+const dyn = () => (1 + G.soldiers.length / 40) * (1 + 0.12 * Math.min(G.L - 1, 30));
 function spawnCluster(cx, members) {
   G.spawnLeft -= members.length;
   members.forEach((type, i) => { const a = i * 2.39996, r = Math.sqrt(i) * 0.62; spawnZombie(type, cx + Math.cos(a) * r, SPAWN_Z + Math.sin(a) * r * 1.4 - 1); });
 }
 function spawnCrate(ev) {
-  const avail = Object.keys(WEAPONS).filter(k => k !== 'rifle' && WEAPONS[k].unlock <= G.L);
-  let w = avail[rint(0, avail.length - 1)];
-  if (G.weapon !== 'rifle' && G.wlvl < 3 && Math.random() < 0.45) w = G.weapon;
-  if (G.L === 1 && ev.i === 0) w = 'smg';
   const grp = new THREE.Group();
   const box = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.6, 1.6), new THREE.MeshStandardMaterial({ map: crateTex, roughness: 0.8 })); box.position.y = 0.8; box.castShadow = true; grp.add(box);
-  const c = WEAPONS[w].col;
-  const icon = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.75), new THREE.MeshBasicMaterial({ map: canvasTex(256, 128, g => { g.fillStyle = `rgb(${Math.min(255, c[0] * 80)},${Math.min(255, c[1] * 80)},${Math.min(255, c[2] * 80)})`; rr(g, 6, 14, 244, 100, 22); g.fill(); outlined(g, WEAPONS[w].short, 128, 66, 54, '#fff', '#140b26', 10); }), transparent: true }));
+  if (!crateIcon) crateIcon = canvasTex(256, 128, g => { const gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, '#ffe066'); gr.addColorStop(1, '#ff9d00'); g.fillStyle = gr; rr(g, 6, 14, 244, 100, 22); g.fill(); g.fillStyle = '#140b26'; g.beginPath(); g.moveTo(36, 78); g.lineTo(56, 42); g.lineTo(76, 78); g.fill(); outlined(g, 'POWER', 156, 66, 50, '#fff', '#140b26', 10); });
+  const icon = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.75), new THREE.MeshBasicMaterial({ map: crateIcon, transparent: true }));
   icon.position.set(0, 0.9, 0.82); grp.add(icon);
   grp.position.set(ev.x, 0, SPAWN_Z + 4); levelGroup.add(grp);
   const hp = 22 * G.cfg.hpMul;
   const lab = makeLabel(2.2, 0.95); levelGroup.add(lab); drawLabel(lab, hp, hp, '#ffc21a');
-  G.crates.push({ x: ev.x, z: SPAWN_Z + 4, hp, maxHp: hp, w, m: grp, lab, box, dead: false, flash: 0 });
+  G.crates.push({ x: ev.x, z: SPAWN_Z + 4, hp, maxHp: hp, m: grp, lab, box, dead: false, flash: 0 });
 }
+let crateIcon = null;
 
 // ───────────────────────────── effects ─────────────────────────────
 function debris(x, y, z, col, n, spd, size, life, up) {
@@ -654,8 +708,16 @@ function forZombiesNear(x, z, r, fn) {
 }
 
 // ───────────────────────────── combat ─────────────────────────────
+const HEAVY = { x: 1, r: 1, g: 1, z: 1, t: 1, l: 1 };
 function hitZombie(e, dmg, kind) {
   if (e.dead) return;
+  if (e.type === 'armored' && !HEAVY[kind]) { dmg *= 0.4; if (Math.random() < 0.2) { spark(e.x, 1.1, e.z, [3, 3, 3], 1, 2, 0.1); Snd.clang(); } }
+  if (e.shield > 0 && kind !== 'x' && kind !== 'g') {
+    e.shield -= dmg; e.flash = 0.05; e.kb = Math.min(e.kb + 0.1, 2);
+    if (Math.random() < 0.25) { spark(e.x, 0.9, e.z + 0.5, [3, 3, 2.5], 1, 2, 0.1); Snd.clang(); }
+    if (e.shield <= 0) { debris(e.x, 0.8, e.z + 0.5, new THREE.Color('#7d8794'), 8, 3, 0.25, 0.9, 4); floatText(e.x, 1.8, e.z, 'SHIELD BROKEN', '#cfd6e0', 18); }
+    return;
+  }
   e.hp -= dmg; e.flash = 0.08; e.kb = Math.min(e.kb + (kind === 'x' ? 2.5 : kind === 'r' ? 1.2 : 0.35), 4);
   if (e.hp <= 0) killZombie(e, false);
 }
@@ -667,6 +729,33 @@ function killZombie(e, silent) {
   if (!e.extra) G.kills++;
   reward(ZDEF[e.type].coin);
   Snd.pop();
+  if (e.type === 'bloater') bloaterBoom(e, false);
+}
+// a bloater bursts: on contact it kills soldiers; when shot it splashes its own horde
+function bloaterBoom(e, contact) {
+  if (contact) { e.dead = true; e.dying = 0.001; }
+  glow(e.x, 0.8, e.z, 7, 0.4, [1.2, 3, 0.5]); ringFx(e.x, e.z, 2.6, 0.45);
+  debris(e.x, 0.8, e.z, new THREE.Color('#9ccc5a'), 18, 6, 0.22, 0.9, 6); spark(e.x, 0.8, e.z, [1.2, 3.2, 0.4], 14, 5, 0.5);
+  Snd.splat(); G.shake = Math.max(G.shake, 0.35);
+  if (contact) { let k = 0; for (const s of G.soldiers) if (!s.dead && !s.joining && k < 7 && Math.hypot(s.x - e.x, s.z - e.z) < 2.1) { s.dead = true; soldierDown(s); k++; } if (k) floatText(e.x, 1.8, e.z, `-${k}`, '#ff6b5a', 30); }
+  else forZombiesNear(e.x, e.z, 2.6, o => { if (o !== e && Math.hypot(o.x - e.x, o.z - e.z) < 2.6) hitZombie(o, e.maxHp * 0.7, 'x'); });
+}
+function spit(e) {
+  const S = G.soldiers.filter(s => !s.dead && !s.joining); if (!S.length) return;
+  const t = S[(Math.random() * S.length) | 0];
+  G.globs.push({ sx: e.x, sz: e.z, tx: t.x + rand(-0.4, 0.4), tz: t.z + rand(-0.4, 0.4), t: 0, dur: 1.15 }); Snd.spit();
+}
+function tesla(b, first) {
+  const pts = [[b.x, 0.8, b.z]]; let cur = first, dmg = b.dmg; const hit = new Set();
+  for (let k = 0; k <= b.chain && cur; k++) {
+    hit.add(cur); pts.push([cur.x, 0.9, cur.z]);
+    if (cur.sc) hitBig(cur, dmg, 't'); else hitZombie(cur, dmg, 't');
+    spark(cur.x, 0.9, cur.z, [1.5, 2.5, 5], 2, 2, 0.15);
+    dmg *= 0.8; let best = null, bd = 16;
+    forZombiesNear(cur.x, cur.z, 4, o => { if (hit.has(o)) return; const d = (o.x - cur.x) ** 2 + (o.z - cur.z) ** 2; if (d < bd) { bd = d; best = o; } });
+    cur = best;
+  }
+  G.arcs.push({ pts, life: 0.12 });
 }
 function reward(c) {
   G.coinFrac += c * (1 + 0.05 * (G.L - 1)) * (1 + 0.1 * save.up.coin);
@@ -684,7 +773,7 @@ function hitBig(b, dmg, kind) {
     for (let i = 0; i < (boss ? 10 : 3); i++) explode(b.x + rand(-1.5, 1.5) * (boss ? 1.5 : 0.5), b.z + rand(-1, 1), boss ? 2.4 : 1.4, 0, boss);
     debris(b.x, 1.5, b.z, new THREE.Color('#d0554a'), boss ? 40 : 14, 6, 0.35, 1.0, 8);
     for (let i = 0; i < ZDEF[b.type].coin; i++) reward(1);
-    if (boss) { G.slow = 0.25; G.slowT = 1.3; banner('WARLORD DOWN!', `+${ZDEF.boss.coin} coins`, '#ffd23f'); Snd.win(); }
+    if (boss) { G.slow = 0.25; G.slowT = 1.3; banner(`${b.bk.name} DOWN!`, `+${ZDEF.boss.coin} coins`, '#ffd23f'); Snd.win(); }
     else floatText(b.x, 3, b.z, 'BRUTE DOWN!', '#ffd23f', 24);
   }
 }
@@ -708,10 +797,12 @@ function hitCrate(c, dmg) {
     c.dead = true; levelGroup.remove(c.m); levelGroup.remove(c.lab);
     debris(c.x, 0.8, c.z, new THREE.Color('#b5773a'), 22, 6, 0.3, 1.0, 7);
     glow(c.x, 1, c.z, 4, 0.3, [2, 1.6, 0.6]); Snd.crash(); Snd.power();
-    const w = c.w;
-    if (w === G.weapon) G.wlvl = Math.min(3, G.wlvl + 1); else { G.weapon = w; G.wlvl = Math.max(1, G.wlvl - 1); }
-    const isNew = !save.seen[w]; save.seen[w] = 1; persist();
-    banner(`${WEAPONS[w].short} LV${G.wlvl}`, isNew ? 'New weapon unlocked!' : G.wlvl === 3 ? 'MAX POWER' : 'Weapon upgraded', '#ffd23f');
+    if (G.wlvl < 3) { G.wlvl++; banner(`${WEAPONS[G.weapon].short} ${'\u2605'.repeat(G.wlvl)}`, G.wlvl === 3 ? 'MAX POWER! Next crate evolves it' : 'Weapon powered up', '#ffd23f'); }
+    else {
+      const next = WLIST[WEAPONS[G.weapon].tier];
+      if (next && WEAPONS[next].tier <= (save.tier || 1) + 1) { G.weapon = next; G.wlvl = 1; banner(`EVOLVED: ${WEAPONS[next].short}!`, `Tier ${WEAPONS[next].tier} weapon`, '#7fe3ff'); ringFx(G.sq.x, 0, 5, 0.6); }
+      else { G.rateBoost = Math.min(2.5, G.rateBoost * 1.15); banner('OVERCHARGE!', '+15% fire rate', '#ffd23f'); }
+    }
   }
 }
 function hitBarrier(dmg) {
@@ -737,13 +828,18 @@ function fireOnce() {
   const s = S[(Math.random() * S.length) | 0];
   const n = S.length, lv = G.wlvl, boost = (1 + Math.max(0, n - SHOOTERS) / SHOOTERS * 0.45) * G.extraDmg;
   const dm = dmgMult() * (1 + 0.3 * (lv - 1)) * boost, x = s.x, z = s.z - 0.6;
-  let per = 2.0;
+  let per = 2.0; const c = WEAPONS[G.weapon].col, sp = 1 + 0.15 * (lv - 1);
   switch (G.weapon) {
-    case 'rifle': addBullet(x, z, rand(-0.01, 0.01), 55, dm, 'b'); per = 2.0 * (1 + 0.15 * (lv - 1)); break;
-    case 'smg': addBullet(x, z, rand(-0.04, 0.04), 60, dm * 0.62, 'm'); per = 3.6 * (1 + 0.15 * (lv - 1)); break;
-    case 'shotgun': for (let i = 0; i < 3 + lv - 1; i++) addBullet(x, z, rand(-0.16, 0.16), rand(46, 54), dm * 0.75, 'p', { life: 0.75 }); per = 1.1; break;
-    case 'laser': addBullet(x, z, 0, 80, dm * 1.6, 'l', { pierce: 2 + lv, hits: [], len: 2.6 }); per = 1.5 * (1 + 0.15 * (lv - 1)); break;
-    case 'rocket': addBullet(x, z, 0, 34, dm * 2.6, 'r', { aoe: 1.5 + 0.3 * lv }); per = 0.55 * (1 + 0.2 * (lv - 1)); break;
+    case 'pistol': addBullet(x, z, rand(-0.01, 0.01), 52, dm, 'b', { c, len: 0.7 }); per = 1.6 * sp; break;
+    case 'rifle': addBullet(x, z, rand(-0.01, 0.01), 58, dm * 1.1, 'b', { c }); per = 2.2 * sp; break;
+    case 'smg': addBullet(x, z, rand(-0.04, 0.04), 60, dm * 0.66, 'm', { c, len: 0.8 }); per = 4 * sp; break;
+    case 'shotgun': for (let i = 0; i < 4 + lv - 1; i++) addBullet(x, z, rand(-0.17, 0.17), rand(46, 54), dm * 0.82, 'p', { life: 0.8, c, len: 0.6 }); per = 1.1 * sp; break;
+    case 'minigun': addBullet(x + rand(-0.1, 0.1), z, rand(-0.03, 0.03), 72, dm * 0.52, 'n', { c, len: 1.3 }); per = 7 * sp; break;
+    case 'laser': addBullet(x, z, 0, 85, dm * 1.9, 'l', { pierce: 2 + lv, hits: [], len: 2.6, c }); per = 1.8 * sp; break;
+    case 'plasma': addBullet(x, z, 0, 42, dm * 2.4, 'z', { pierce: 1 + lv, hits: [], aoe: 1.0, c, len: 0.5, sc: 3.2 }); per = 1.4 * sp; break;
+    case 'rocket': addBullet(x, z, 0, 36, dm * 3.4, 'r', { aoe: 1.7 + 0.3 * lv, c }); per = 0.7 * sp; break;
+    case 'tesla': addBullet(x, z, 0, 95, dm * 2.6, 't', { chain: 3 + lv, c, len: 1.4, sc: 1.4 }); per = 1.7 * sp; break;
+    case 'railgun': addBullet(x, z, 0, 140, dm * 5.6, 'g', { pierce: 40, hits: [], len: 5, c, sc: 2.2 }); per = 0.75 * sp; break;
   }
   Snd.shoot(G.weapon);
   if (Math.random() < 0.3) spark(x, 0.8, z - 0.3, WEAPONS[G.weapon].col, 1, 1, 0.08);
@@ -819,8 +915,10 @@ function update(rdt) {
     if (e.dead) { e.dying += rdt; continue; }
     e.flash -= dt;
     let vz = e.spd, vx = 0;
-    if (e.kb > 0) { vz -= e.kb * 4; e.kb = Math.max(0, e.kb - dt * 12); }
-    if (e.z > -16) vx = clamp(sq.x - e.x, -e.spd * 0.6, e.spd * 0.6);
+    if (e.kb > 0) { vz -= e.kb * (e.type === 'armored' || e.shield > 0 ? 2 : 4); e.kb = Math.max(0, e.kb - dt * 12); }
+    e.halt = false;
+    if (e.type === 'spitter' && e.z > e.stopZ) { vz = Math.min(vz, 0); e.halt = true; if (live) { e.cd -= dt; if (e.cd <= 0) { e.cd = 2.8; spit(e); } } }
+    if (e.z > -16 && !e.halt) vx = clamp(sq.x - e.x, -e.spd * 0.6, e.spd * 0.6);
     if (live || G.state === 'won') { e.x += vx * dt; e.z += vz * dt; }
     // separation
     const gx = Math.floor((e.x - GX0) / CELL), gz = Math.floor((e.z - GZ0) / CELL); let chk = 0;
@@ -846,7 +944,7 @@ function update(rdt) {
     for (const s of G.soldiers) {
       if (s.dead || s.joining) continue;
       const ox = s.x - e.x, oz = s.z - e.z;
-      if (ox * ox + oz * oz < 0.5) { s.dead = true; killZombie(e, true); soldierDown(s); break; }
+      if (ox * ox + oz * oz < (e.r + 0.3) ** 2) { if (e.type === 'bloater') { bloaterBoom(e, true); break; } s.dead = true; killZombie(e, true); soldierDown(s); break; }
     }
     if (!e.dead && e.z > 3.5) { e.dead = true; e.dying = 0.001; }
   }
@@ -860,7 +958,19 @@ function update(rdt) {
       const lim = b.z < TILE_Z0 + 1.5 ? LANE_X - b.r * 0.4 : EDGE_X; b.x = clamp(b.x, -lim, lim);
       if (b.type === 'boss') {
         b.summon -= dt;
-        if (b.summon <= 0) { b.summon = 3.4; for (let k = 0; k < 5 + Math.min(G.L / 5, 6); k++) { const z = spawnZombie(k % 3 === 0 ? 'runner' : 'walker', b.x + rand(-2, 2), b.z + rand(0.5, 2)); if (z) z.extra = true; } ringFx(b.x, b.z, 4, 0.5); Snd.alarm(); }
+        if (b.summon <= 0) {
+          b.summon = 3.4; const pool = b.bk.summon.filter(t => G.L >= ZDEF[t].unlock); if (!pool.length) pool.push('walker');
+          for (let k = 0; k < 5 + Math.min(G.L / 5, 6); k++) { const z = spawnZombie(pool[k % pool.length], b.x + rand(-2, 2), b.z + rand(0.5, 2)); if (z) z.extra = true; }
+          ringFx(b.x, b.z, 4, 0.5); Snd.alarm();
+        }
+        if (b.bk.slam && b.z > -20) {
+          b.slam -= dt;
+          if (b.slam <= 0) {
+            b.slam = 4.5; ringFx(b.x, b.z + 2, 6, 0.6); glow(b.x, 0.5, b.z + 2, 10, 0.3, [2.4, 1.4, 0.6]); G.shake = 1; Snd.boom();
+            let k = 0; for (const s of G.soldiers) if (!s.dead && !s.joining && k < 6 && Math.hypot(s.x - b.x, s.z - b.z) < 7) { s.dead = true; soldierDown(s); k++; }
+            if (k) floatText(b.x, 3, b.z + 3, `SLAM -${k}`, '#ff6b5a', 32);
+          }
+        }
       }
       b.smash -= dt;
       for (const s of G.soldiers) {
@@ -869,7 +979,7 @@ function update(rdt) {
       }
       if (b.z > 3) { for (const s of G.soldiers) if (!s.dead) { s.dead = true; soldierDown(s); } }
     }
-    drawLabel(b.lab, b.hp, b.maxHp, b.type === 'boss' ? '#ff2b6a' : '#ff3b3b');
+    drawLabel(b.lab, b.hp, b.maxHp, b.type === 'boss' ? '#ff2b6a' : '#ff3b3b', b.bk && b.bk.name);
   }
   // grid rebuild
   for (const c of grid) c.length = 0;
@@ -947,6 +1057,8 @@ function update(rdt) {
       const ox = b.x - bg.x, oz = b.z - bg.z;
       if (ox * ox + oz * oz < bg.r * bg.r) {
         if (b.k === 'r') { explode(b.x, b.z, b.aoe, b.dmg * 0.8); hitBig(bg, b.dmg, 'r'); b.dead = true; break; }
+        if (b.k === 't') { b.dead = true; tesla(b, bg); break; }
+        if (b.k === 'z') plasmaSplash(b);
         hitBig(bg, b.dmg, b.k); if (Math.random() < 0.4) spark(b.x, 1.4, b.z, [3, 2, 1], 1, 2, 0.15);
         if (b.pierce > 0) { b.pierce--; b.hits.push(bg.id); } else { b.dead = true; break; }
       }
@@ -965,7 +1077,9 @@ function update(rdt) {
           if (ox * ox + oz * oz >= rr * rr) continue;
           if (b.hits && b.hits.includes(e.id)) continue;
           if (b.k === 'r') { b.dead = true; explode(b.x, b.z, b.aoe, b.dmg * 0.8); break outer; }
+          if (b.k === 't') { b.dead = true; tesla(b, e); break outer; }
           hitZombie(e, b.dmg, b.k);
+          if (b.k === 'z') plasmaSplash(b);
           if (Math.random() < 0.3) spark(b.x, 0.8, b.z, [3, 2.2, 1.2], 1, 2, 0.12);
           if (b.pierce > 0) { b.pierce--; b.hits.push(e.id); } else { b.dead = true; break outer; }
         }
@@ -988,6 +1102,17 @@ function update(rdt) {
     if (m.t >= m.dur && !m.done) { m.done = true; scene.remove(m.mesh); explode(m.tx, m.tz, 2.3, 7 * G.cfg.hpMul * (1 + 0.12 * save.up.strike) * (1 + 0.1 * save.up.dmg), true); }
   }
   G.missiles = G.missiles.filter(m => !m.done);
+  // acid globs from spitters
+  for (const g of G.globs) {
+    g.t += dt;
+    if (g.t >= g.dur && !g.done) {
+      g.done = true; spark(g.tx, 0.3, g.tz, [1.2, 3, 0.4], 8, 3, 0.4); debris(g.tx, 0.3, g.tz, new THREE.Color('#9be04a'), 5, 2, 0.15, 0.6, 3); Snd.splat();
+      if (live) { let k = 0; for (const s of G.soldiers) if (!s.dead && !s.joining && k < 2 && Math.hypot(s.x - g.tx, s.z - g.tz) < 0.9) { s.dead = true; soldierDown(s); k++; } }
+    }
+  }
+  G.globs = G.globs.filter(g => !g.done);
+  for (const a of G.arcs) a.life -= rdt;
+  G.arcs = G.arcs.filter(a => a.life > 0);
 
   // timers
   G.comboT -= dt; if (G.comboT <= 0) G.combo = 0;
@@ -1010,6 +1135,10 @@ function update(rdt) {
     if (G.state === 'won' && Math.random() < 0.4) spark(rand(-6, 6), 0.5, rand(-30, -5), [[3, 2.4, 0.3], [0.5, 2, 3.4], [3, 0.6, 1.4]][rint(0, 2)], 8, 6, 1.0);
     if (G.endT > 1.7 && !G.shown) { G.shown = true; showResult(G.state === 'won'); }
   }
+}
+function plasmaSplash(b) {
+  glow(b.x, 0.8, b.z, 2.2, 0.15, [0.4, 2.4, 1.8]);
+  forZombiesNear(b.x, b.z, b.aoe, o => { if (Math.hypot(o.x - b.x, o.z - b.z) < b.aoe) hitZombie(o, b.dmg * 0.35, 'x'); });
 }
 function soldierDown(s) {
   debris(s.x, 0.6, s.z, SOLDIER_SHIRT, 5, 3, 0.14, 0.7, 4);
@@ -1051,6 +1180,13 @@ function showResult(won) {
     const coins = G.coinsEarned + bonus;
     save.coins += coins; save.stars[L] = Math.max(save.stars[L] || 0, stars); save.maxLevel = Math.max(save.maxLevel, L + 1); persist();
     menuLevel = L + 1;
+    const nt = Math.min(WLIST.length, tierFor(L + 1)), un = $('#winUnlock');
+    if (nt > (save.tier || 1)) {
+      save.tier = nt; persist();
+      const w = WEAPONS[WLIST[nt - 1]];
+      un.innerHTML = `NEW WEAPON UNLOCKED<b>${w.name}</b><small>Tier ${nt} of ${WLIST.length}</small>`;
+      un.classList.remove('hidden'); setTimeout(() => Snd.win && Snd.win(), 500);
+    } else un.classList.add('hidden');
     document.querySelectorAll('#winStars i').forEach((s, i) => s.classList.toggle('on', i < stars));
     $('#wKills').textContent = G.kills; $('#wSquad').textContent = G.soldiers.length; $('#wCoins').textContent = '+' + coins;
     show('win');
@@ -1077,17 +1213,19 @@ function render() {
   squadRing.position.x = G.sq.x; const rs = 0.56 * Math.sqrt(G.soldiers.length + 1) + 0.8; squadRing.scale.set(rs, rs, 1);
 
   // zombies
-  const za = zMesh.userData.anim; let n = 0;
+  for (const m of ZMESHES) m.userData.n = 0;
   for (const e of G.zombies) {
-    if (n >= MAX_Z) break;
+    const m = e.type === 'shielder' && !(e.shield > 0) ? zMesh : ZMESH[e.type], i = m.userData.n;
+    if (i >= m.count + 1e9 || i >= m.instanceMatrix.count) continue;
+    m.userData.n++;
     let rx = 0, y = 0;
     if (e.dead) { rx = -Math.min(1.5, e.dying * 5); y = -Math.max(0, e.dying - 0.3) * 2; }
-    setInst(zMesh, n, e.x, y, e.z, rx, 0, e.s);
-    e.col.toArray(zMesh.instanceColor.array, n * 3);
-    za.setXYZW(n, e.ph, e.dead ? 0 : (e.type === 'runner' ? 16 : 10), e.flash > 0 ? 0.8 : 0, e.dead ? 0 : 0.85);
-    n++;
+    setInst(m, i, e.x, y, e.z, rx, 0, e.s);
+    e.col.toArray(m.instanceColor.array, i * 3);
+    m.userData.anim.setXYZW(i, e.ph, e.dead || e.halt ? 2 : (e.type === 'runner' ? 16 : e.type === 'bloater' ? 7 : 10), e.flash > 0 ? 0.8 : 0, e.dead ? 0 : e.halt ? 0.25 : 0.85);
   }
-  zMesh.count = n; zMesh.instanceMatrix.needsUpdate = true; zMesh.instanceColor.needsUpdate = true; za.needsUpdate = true;
+  for (const m of ZMESHES) { m.count = m.userData.n; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; m.userData.anim.needsUpdate = true; }
+  let n = 0;
   crowdMesh.count = Math.round(crowdSlots.length * clamp(G.spawnLeft / Math.max(1, G.total), 0, 1));
   // bigs
   const ba = bigMesh.userData.anim; n = 0;
@@ -1095,17 +1233,19 @@ function render() {
     let rx = 0, y = 0;
     if (b.dead) { rx = -Math.min(1.5, b.dying * 2.5); y = -Math.max(0, b.dying - 0.6) * 3; }
     setInst(bigMesh, n, b.x, y, b.z, rx, 0, b.sc);
-    (b.type === 'boss' ? BOSS_SHIRT : BRUTE_SHIRT).toArray(bigMesh.instanceColor.array, n * 3);
+    (b.bk ? b.bk.shirtC : BRUTE_SHIRT).toArray(bigMesh.instanceColor.array, n * 3);
     ba.setXYZW(n, b.ph, b.dead ? 0 : 6, b.flash > 0 ? 0.6 : 0, b.dead ? 0 : 0.7);
     b.lab.position.set(b.x, b.sc * 1.25 + 0.9 + y, b.z); b.lab.visible = !b.dead;
     n++;
   }
   bigMesh.count = n; bigMesh.instanceMatrix.needsUpdate = true; bigMesh.instanceColor.needsUpdate = true; ba.needsUpdate = true;
   // soldiers
+  const tier = WEAPONS[G.weapon].tier, armor = ARMOR[tier - 1], wc = WEAPONS[G.weapon].col;
+  U.gun.value.setRGB(wc[0] * 0.3 + 0.15, wc[1] * 0.3 + 0.15, wc[2] * 0.3 + 0.15);
   const sa = sMesh.userData.anim; n = 0;
   for (const s of G.soldiers) {
-    setInst(sMesh, n, s.x, 0, s.z, 0, Math.PI, 1.3);
-    SOLDIER_SHIRT.toArray(sMesh.instanceColor.array, n * 3);
+    setInst(sMesh, n, s.x, 0, s.z, 0, Math.PI, 1.26 + tier * 0.012);
+    armor.toArray(sMesh.instanceColor.array, n * 3);
     const walking = s.joining ? 1 : G.sq.moving;
     sa.setXYZW(n, s.ph, 13, 0, 0.12 + walking * 0.75);
     n++;
@@ -1115,13 +1255,27 @@ function render() {
   n = 0;
   for (const b of G.bullets) {
     if (b.dead) continue;
-    const c = WEAPONS[G.weapon] && b.k === 's' ? [1, 1, 1] : (b.k === 'b' ? WEAPONS.rifle.col : b.k === 'm' ? WEAPONS.smg.col : b.k === 'p' ? WEAPONS.shotgun.col : b.k === 'l' ? WEAPONS.laser.col : WEAPONS.rocket.col);
-    const sc = b.k === 'r' ? 2.6 : 1;
+    const c = b.c || WEAPONS.rifle.col;
+    const sc = b.sc || (b.k === 'r' ? 2.6 : 1);
     _p.set(b.x, 0.8, b.z); _e.set(0, Math.atan2(-b.vx, -b.vz), 0); _q.setFromEuler(_e); _s.set(sc, sc, b.k === 'r' ? 0.7 : b.len); _m.compose(_p, _q, _s); _m.toArray(bulletMesh.instanceMatrix.array, n * 16);
     bulletMesh.instanceColor.array[n * 3] = c[0]; bulletMesh.instanceColor.array[n * 3 + 1] = c[1]; bulletMesh.instanceColor.array[n * 3 + 2] = c[2];
     n++;
   }
   bulletMesh.count = n; bulletMesh.instanceMatrix.needsUpdate = true; bulletMesh.instanceColor.needsUpdate = true;
+  // acid globs
+  n = 0;
+  for (const g of G.globs) { const p = clamp(g.t / g.dur, 0, 1); _p.set(g.sx + (g.tx - g.sx) * p, 1 + 7 * p * (1 - p), g.sz + (g.tz - g.sz) * p); _q.identity(); _s.set(1, 1, 1); _m.compose(_p, _q, _s); _m.toArray(globMesh.instanceMatrix.array, n * 16); if (++n >= 80) break; }
+  globMesh.count = n; globMesh.instanceMatrix.needsUpdate = true;
+  // tesla arcs (jagged lightning)
+  const ap = arcGeo.attributes.position.array; let seg = 0;
+  for (const a of G.arcs) for (let k = 0; k < a.pts.length - 1; k++) {
+    const [x0, y0, z0] = a.pts[k], [x1, y1, z1] = a.pts[k + 1]; let px = x0, py = y0, pz = z0;
+    for (let j = 1; j <= 4 && seg < MAX_ARC; j++) {
+      const t = j / 4, nx = x0 + (x1 - x0) * t + (j < 4 ? rand(-0.35, 0.35) : 0), ny = y0 + (y1 - y0) * t + (j < 4 ? rand(-0.3, 0.3) : 0), nz = z0 + (z1 - z0) * t + (j < 4 ? rand(-0.35, 0.35) : 0);
+      ap.set([px, py, pz, nx, ny, nz], seg * 6); seg++; px = nx; py = ny; pz = nz;
+    }
+  }
+  arcGeo.setDrawRange(0, seg * 2); arcGeo.attributes.position.needsUpdate = true;
   // debris
   n = 0;
   for (const p of G.parts) { const s = p.size * Math.min(1, p.life / p.max * 3); _p.set(p.x, p.y, p.z); _e.set(p.rx, p.rx * 0.7, 0); _q.setFromEuler(_e); _s.set(s, s, s); _m.compose(_p, _q, _s); _m.toArray(debrisMesh.instanceMatrix.array, n * 16); p.c.toArray(debrisMesh.instanceColor.array, n * 3); n++; }
@@ -1161,7 +1315,7 @@ function updateHUD() {
   setTxt('#lvlName', `Level ${G.L}`);
   setW('#progFill', clamp(G.kills / Math.max(1, G.total), 0, 1));
   const coins = String(save.coins + G.coinsEarned); if (hudCache.coins !== coins) { setTxt('#coinTxt', coins); hudCache.coins = coins; }
-  setTxt('#weapName', WEAPONS[G.weapon].name); setTxt('#weapLvl', '★'.repeat(G.wlvl));
+  setTxt('#weapName', `T${WEAPONS[G.weapon].tier} ${WEAPONS[G.weapon].name}`); setTxt('#weapLvl', '★'.repeat(G.wlvl));
   const army = String(G.soldiers.length); if (hudCache.army !== army) { setTxt('#armyTxt', army); hudCache.army = army; bump($('#armyPill')); }
   const p = Math.round(G.strike * 100) / 100;
   if (hudCache.strike !== p) { hudCache.strike = p; const sb = $('#strikeBtn'); sb.style.setProperty('--p', p); sb.classList.toggle('ready', p >= 1); }
@@ -1196,6 +1350,8 @@ function refreshMenu() {
   $('#lvPrev').disabled = menuLevel <= 1; $('#lvNext').disabled = menuLevel >= save.maxLevel;
   $('#menuCoins').textContent = save.coins;
   $('#playBtn').textContent = menuLevel === save.maxLevel ? 'PLAY' : 'REPLAY';
+  const tw = WEAPONS[WLIST[clamp(save.tier || 1, 1, WLIST.length) - 1]];
+  $('#menuWeap').innerHTML = `<small>ARSENAL</small><b>${tw.name}</b><span>Tier ${save.tier || 1}/${WLIST.length}</span>`;
   if (!G || G.state !== 'menu' || G.L !== menuLevel) { clearFx(); newRun(menuLevel, 'menu'); }
 }
 function refreshShop() {
@@ -1221,6 +1377,11 @@ function startLevel(L) {
   banner(`LEVEL ${L}`, THEMES[G.cfg.theme].name + (G.cfg.boss ? ' · Boss fight' : ''), '#fff');
   $('#hint').classList.toggle('hidden', L !== 1 || BOT);
   if (L === 1) setTimeout(() => $('#hint').classList.add('hidden'), 7000);
+  const fresh = Object.keys(NEW_ENEMY).filter(t => ZDEF[t] && ZDEF[t].unlock === L);
+  if (fresh.length && !BOT) {
+    const run = G;
+    setTimeout(() => { if (G === run && G.state === 'play') banner('NEW ENEMY: ' + fresh[0].toUpperCase(), NEW_ENEMY[fresh[0]], '#ff6b6b'); }, 2300);
+  }
 }
 function pauseGame(p) {
   if (!G || G.state !== 'play') return;

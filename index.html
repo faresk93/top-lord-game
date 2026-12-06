@@ -53,7 +53,7 @@
 
   <div id="hint" class="hidden">
     <b>Drag to move your squad</b>
-    <span>Shoot the <em class="b">+1</em> tiles to recruit soldiers, fire through the <em>x2</em> gate, and stop the horde!</span>
+    <span>Shoot the <em class="b">+1</em> tiles to recruit soldiers, fire through the <em>x2</em> gate, and smash <em>POWER</em> crates to evolve your gun!</span>
   </div>
 
   <!-- Main menu -->
@@ -69,6 +69,7 @@
       </div>
       <button id="lvNext" class="arrow" aria-label="Next level">&#8250;</button>
     </div>
+    <div id="menuWeap" class="arsenal"></div>
     <button id="playBtn" class="btn big">PLAY</button>
     <div class="row">
       <button id="shopBtn" class="btn blue">UPGRADES</button>
@@ -99,6 +100,7 @@
         <div><span>Squad</span><b id="wSquad">0</b></div>
         <div><span>Coins</span><b id="wCoins">0</b></div>
       </div>
+      <p id="winUnlock" class="unlock hidden"></p>
       <button id="nextBtn" class="btn big">NEXT LEVEL</button>
       <div class="row">
         <button class="btn blue" data-go="shop">UPGRADES</button>
