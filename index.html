@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#141833">
+<title>Horde Breaker 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }
+</script>
+</head>
+<body>
+<div id="stage">
+  <canvas id="game"></canvas>
+  <div id="fx"></div>
+
+  <div id="loading"><b>HORDE BREAKER</b><span>Loading battlefield…</span></div>
+
+  <!-- In-game HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <button id="pauseBtn" class="icon-btn" aria-label="Pause">
+        <svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg>
+      </button>
+      <div class="lvl">
+        <div id="lvlName">Level 1</div>
+        <div class="prog"><i id="progFill"></i></div>
+      </div>
+      <div class="pill coins" id="coinPill"><span class="coin-ico"></span><b id="coinTxt">0</b></div>
+    </div>
+    <div class="hud-row">
+      <div class="pill army" id="armyPill">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 21c.8-4.6 4.2-7 8.5-7s7.7 2.4 8.5 7z"/></svg>
+        <b id="armyTxt">0</b><small>squad</small>
+      </div>
+      <div class="pill weap"><b id="weapName">Rifle</b><span id="weapLvl">&#9733;</span></div>
+    </div>
+  </div>
+
+  <div id="combo" class="hidden"><b>0</b><span>COMBO</span></div>
+  <div id="banner" class="hidden"><b></b><span></span></div>
+
+  <button id="strikeBtn" class="hidden" aria-label="Airstrike">
+    <span class="inner">
+      <svg viewBox="0 0 24 24"><path d="M12 1c2 2 3 5 3 8v6l3 3v2l-4-1.5-.6 2.5h-2.8L10 18.5 6 20v-2l3-3V9c0-3 1-6 3-8z"/></svg>
+      <small>STRIKE</small>
+    </span>
+  </button>
+
+  <div id="hint" class="hidden">
+    <b>Drag to move your squad</b>
+    <span>Shoot the <em class="b">+1</em> tiles to recruit soldiers, fire through the <em>x2</em> gate, and stop the horde!</span>
+  </div>
+
+  <!-- Main menu -->
+  <div id="menu" class="screen hidden">
+    <div class="logo"><span class="l1">HORDE</span><span class="l2">BREAKER</span></div>
+    <p class="tag">Recruit. Multiply. Hold the bridge.</p>
+    <div class="lvlpick">
+      <button id="lvPrev" class="arrow" aria-label="Previous level">&#8249;</button>
+      <div class="lvbox">
+        <small id="worldName">Harbor Run</small>
+        <b id="lvNum">Level 1</b>
+        <span id="lvStars" class="stars"></span>
+      </div>
+      <button id="lvNext" class="arrow" aria-label="Next level">&#8250;</button>
+    </div>
+    <button id="playBtn" class="btn big">PLAY</button>
+    <div class="row">
+      <button id="shopBtn" class="btn blue">UPGRADES</button>
+      <button id="sndBtn" class="btn dark">SOUND ON</button>
+    </div>
+    <div class="pill coins menu-coins"><span class="coin-ico"></span><b id="menuCoins">0</b></div>
+  </div>
+
+  <!-- Upgrade shop -->
+  <div id="shop" class="screen hidden">
+    <div class="panel wide">
+      <div class="panel-head">
+        <h2>Upgrades</h2>
+        <div class="pill coins"><span class="coin-ico"></span><b id="shopCoins">0</b></div>
+      </div>
+      <div id="shopList"></div>
+      <button id="shopClose" class="btn">BACK</button>
+    </div>
+  </div>
+
+  <!-- Victory -->
+  <div id="win" class="screen hidden">
+    <div class="panel">
+      <h2 class="title-win">Victory!</h2>
+      <div class="bigstars" id="winStars"><i></i><i></i><i></i></div>
+      <div class="stats">
+        <div><span>Kills</span><b id="wKills">0</b></div>
+        <div><span>Squad</span><b id="wSquad">0</b></div>
+        <div><span>Coins</span><b id="wCoins">0</b></div>
+      </div>
+      <button id="nextBtn" class="btn big">NEXT LEVEL</button>
+      <div class="row">
+        <button class="btn blue" data-go="shop">UPGRADES</button>
+        <button class="btn dark" data-go="menu">MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Defeat -->
+  <div id="lose" class="screen hidden">
+    <div class="panel">
+      <h2 class="title-lose">Overrun!</h2>
+      <p class="sub" id="loseSub">You cleared 0% of the horde.</p>
+      <div class="stats">
+        <div><span>Kills</span><b id="lKills">0</b></div>
+        <div><span>Best combo</span><b id="lCombo">0</b></div>
+        <div><span>Coins kept</span><b id="lCoins">0</b></div>
+      </div>
+      <p class="tip" id="loseTip">Tip: spend coins on Firepower.</p>
+      <button id="retryBtn" class="btn big">RETRY</button>
+      <div class="row">
+        <button class="btn blue" data-go="shop">UPGRADES</button>
+        <button class="btn dark" data-go="menu">MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause -->
+  <div id="pause" class="screen hidden">
+    <div class="panel">
+      <h2>Paused</h2>
+      <button id="resumeBtn" class="btn big">RESUME</button>
+      <div class="row">
+        <button id="restartBtn" class="btn blue">RESTART</button>
+        <button class="btn dark" data-go="menu">MENU</button>
+      </div>
+      <div class="row">
+        <button id="sndBtn2" class="btn dark slim">SOUND ON</button>
+        <button id="gfxBtn" class="btn dark slim">GRAPHICS: HIGH</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
