@@ -316,6 +316,15 @@ const railL = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.6, 210), new THREE.Mes
 const railR = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.6, 210), new THREE.MeshStandardMaterial({ color: 0xffc21a, roughness: 0.5 })); railR.position.set(9.15, 0.3, -88); railR.castShadow = true; scene.add(railR);
 const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 120, 24, 1, true), new THREE.MeshStandardMaterial({ map: screwTex, metalness: 0.25, roughness: 0.4 }));
 screw.rotation.x = Math.PI / 2; screw.position.set(10.3, 0.9, -60); screw.castShadow = true; scene.add(screw);
+const towerMat = new THREE.MeshStandardMaterial({ color: 0x8b939e, roughness: 0.55, metalness: 0.3 }), cableMat = new THREE.MeshStandardMaterial({ color: 0x5d646e, roughness: 0.5, metalness: 0.4 });
+for (const tz of [-34, -104, -174]) {
+  for (const sx of [-1, 1]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(1.3, 26, 1.6), towerMat); leg.position.set(sx * 10.6, 12, tz); leg.castShadow = true; scene.add(leg); }
+  for (const y of [17, 24]) { const beam = new THREE.Mesh(new THREE.BoxGeometry(22.5, 1.1, 1.3), towerMat); beam.position.set(0, y, tz); scene.add(beam); }
+  for (const sx of [-1, 1]) for (const dz of [-1, 1]) for (let k = 1; k <= 5; k++) {
+    const x0 = sx * 10.4, y0 = 23, z1 = tz + dz * k * 6.5, y1 = 0.6, len = Math.hypot(y0 - y1, z1 - tz);
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, len, 5), cableMat); c.position.set(x0, (y0 + y1) / 2, (tz + z1) / 2); c.rotation.x = Math.atan2(z1 - tz, y0 - y1) * -1; scene.add(c);
+  }
+}
 const lampN = 30, lampPole = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.1, 4.4, 6).translate(0, 2.2, 0), new THREE.MeshStandardMaterial({ color: 0x3a3f4a, metalness: 0.6, roughness: 0.4 }), lampN);
 const lampHead = new THREE.InstancedMesh(new THREE.BoxGeometry(0.9, 0.16, 0.36), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 2.3, 1.7), toneMapped: false }), lampN);
 for (let i = 0; i < lampN; i++) {
@@ -772,26 +781,51 @@ function spawnCrate(ev) {
   G.crates.push({ x: ev.x, z: SPAWN_Z + 4, hp, maxHp: hp, m: grp, lab, box, dead: false, flash: 0 });
 }
 let crateIcon = null;
-const portGeo = new THREE.BoxGeometry(3.7, 2.1, 0.3), PORT_W = 4.1, PORT_SPD = 4.6;
-const portPost = new THREE.BoxGeometry(0.28, 3.1, 0.28);
-const portCap = { blue: new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 1.6, 3.6), toneMapped: false }), red: new THREE.MeshBasicMaterial({ color: new THREE.Color(3.6, 0.5, 0.4), toneMapped: false }) };
+// gate-style ports: posts + glowing see-through panel with a huge number (blue +N / red -N, side by side)
+const PORT_W = 5.0, PORT_SPD = 4.6, PORT_TEX = {};
+function portTex(text, neg) {
+  const key = text + neg;
+  if (!PORT_TEX[key]) PORT_TEX[key] = canvasTex(512, 256, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h);
+    if (neg) { gr.addColorStop(0, 'rgba(255,120,90,.92)'); gr.addColorStop(1, 'rgba(225,30,25,.88)'); } else { gr.addColorStop(0, 'rgba(120,205,255,.82)'); gr.addColorStop(1, 'rgba(30,120,240,.78)'); }
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(0, 0, w, 26);
+    g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 8; g.strokeRect(4, 4, w - 8, h - 8);
+    outlined(g, text, w / 2, h / 2 + 12, 190, '#ffffff', neg ? '#7a0c08' : '#0b3a80', 22);
+  });
+  return PORT_TEX[key];
+}
+const portPanelGeo = new THREE.PlaneGeometry(PORT_W - 0.35, 2.5), portPostGeo = new THREE.CylinderGeometry(0.2, 0.22, 3.4, 12), portBaseGeo = new THREE.CylinderGeometry(0.34, 0.4, 0.25, 12);
+const portPostMat = { blue: new THREE.MeshStandardMaterial({ color: 0x1f7bff, roughness: 0.3, metalness: 0.2 }), red: new THREE.MeshStandardMaterial({ color: 0xe0241f, roughness: 0.3, metalness: 0.2 }) };
+const portCap = { blue: new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 1.8, 3.8), toneMapped: false }), red: new THREE.MeshBasicMaterial({ color: new THREE.Color(3.8, 0.7, 0.5), toneMapped: false }) };
+const portBarGeo = new THREE.PlaneGeometry(1, 0.16).translate(0.5, 0, 0);
+const DARK = new THREE.Color('#2b2724');
 function spawnPorts(ev) {
   const rec = 1 - 0.08 * save.up.recruit, base = Math.pow(G.cfg.tileMul, 0.75) * rec;
   for (const neg of [false, true]) {
-    const col = neg ? 'red' : 'blue', val = neg ? ev.nv : ev.pv, x = (neg ? -ev.side : ev.side) * 2.65, z = SPAWN_Z + 6;
+    const col = neg ? 'red' : 'blue', val = neg ? ev.nv : ev.pv, x = (neg ? -ev.side : ev.side) * PORT_W / 2, z = SPAWN_Z + 6;
     const grp = new THREE.Group(); grp.position.set(x, 0, z);
-    const side = SIDE_MAT[col], panel = new THREE.Mesh(portGeo, [side, side, side, side, faceMat((neg ? '-' : '+') + val, col), side]);
-    panel.position.y = 1.55; panel.rotation.x = -0.22; panel.castShadow = true; grp.add(panel);
-    for (const sx of [-1, 1]) { const post = new THREE.Mesh(portPost, side); post.position.set(sx * 1.95, 1.55, 0); post.castShadow = true; grp.add(post); const cap = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.2, 0.34), portCap[col]); cap.position.set(sx * 1.95, 3.15, 0); grp.add(cap); }
+    for (const sx of [-1, 1]) {
+      const post = new THREE.Mesh(portPostGeo, portPostMat[col]); post.position.set(sx * (PORT_W / 2 - 0.12), 1.7, 0); post.castShadow = true;
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 8), portCap[col]); cap.position.set(sx * (PORT_W / 2 - 0.12), 3.45, 0);
+      const bs = new THREE.Mesh(portBaseGeo, portPostMat[col]); bs.position.set(sx * (PORT_W / 2 - 0.12), 0.12, 0);
+      grp.add(post, cap, bs);
+    }
+    const mat = new THREE.MeshBasicMaterial({ map: portTex((neg ? '-' : '+') + val, neg), transparent: true, side: THREE.DoubleSide, depthWrite: false, opacity: 0.92 });
+    const panel = new THREE.Mesh(portPanelGeo, mat); panel.position.y = 1.85; panel.rotation.x = -0.12; grp.add(panel);
+    const barBg = new THREE.Mesh(portBarGeo, new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45, depthWrite: false })); barBg.scale.x = PORT_W - 1.2; barBg.position.set(-(PORT_W - 1.2) / 2, 0.75, 0.02);
+    const bar = new THREE.Mesh(portBarGeo, new THREE.MeshBasicMaterial({ color: neg ? new THREE.Color(3, 0.9, 0.7) : new THREE.Color(0.9, 2.2, 3.4), toneMapped: false, depthWrite: false })); bar.scale.x = PORT_W - 1.2; bar.position.set(-(PORT_W - 1.2) / 2, 0.75, 0.04);
+    grp.add(barBg, bar);
     levelGroup.add(grp);
     const hp = (neg ? 2.6 : 6) * val * base;
-    G.ports.push({ x, z, val, neg, hp, maxHp: hp, m: grp, panel, dead: false, flash: 0, ph: Math.random() * TAU });
+    G.ports.push({ x, z, val, neg, hp, maxHp: hp, m: grp, panel, bar, dead: false, flash: 0, ph: Math.random() * TAU });
   }
 }
 function removePort(p) { p.dead = true; levelGroup.remove(p.m); }
 function hitPort(p, dmg) {
   if (p.dead) return;
   p.hp -= dmg / (1 + G.soldiers.length / 10); p.flash = 0.06; Snd.tile();
+  p.bar.scale.x = (PORT_W - 1.2) * Math.max(0, p.hp / p.maxHp);
   if (p.hp > 0) return;
   removePort(p);
   debris(p.x, 1.4, p.z, p.neg ? new THREE.Color('#e0241f') : new THREE.Color('#1d5fd6'), 20, 6, 0.26, 1.0, 7);
@@ -812,8 +846,9 @@ function updatePorts(dt, live) {
   for (const p of G.ports) {
     if (p.dead) continue;
     if (live) p.z += PORT_SPD * dt;
-    p.flash -= dt; p.m.position.z = p.z; p.m.position.y = Math.sin(G.time * 3 + p.ph) * 0.08;
-    p.panel.scale.setScalar(p.flash > 0 ? 1.06 : 1);
+    p.flash -= dt; p.m.position.z = p.z;
+    p.panel.scale.setScalar(p.flash > 0 ? 1.05 : 1 + Math.sin(G.time * 4 + p.ph) * 0.015);
+    p.panel.material.color.setScalar(p.flash > 0 ? 1.6 : 1);
     if (p.z > -1.5) {
       removePort(p);
       if (p.neg) { floatText(p.x, 2, p.z, 'DODGED!', '#7dff8a', 28); G.coinsEarned += 5 + G.L; }
@@ -1290,7 +1325,7 @@ function update(rdt) {
     for (const pt of G.ports) {
       if (pt.dead || Math.abs(b.x - pt.x) > PORT_W / 2 || b.z > pt.z + 0.45 || b.pz < pt.z - 0.45) continue;
       if (b.k === 'r') explode(b.x, b.z, b.aoe * 0.6, 0);
-      hitPort(pt, b.dmg); b.dead = true; spark(b.x, 1.4, pt.z + 0.3, pt.neg ? [3.4, 0.8, 0.5] : [0.8, 1.8, 3.4], 1, 2, 0.12); break;
+      hitPort(pt, b.dmg); b.dead = true; spark(b.x, rand(1, 2.6), pt.z + 0.3, [3.4, rand(1, 1.8), 0.3], 2, 2.6, 0.22); if (Math.random() < 0.25) debris(b.x, 1.6, pt.z + 0.4, DARK, 1, 2.2, 0.12, 0.9, 2); break;
     }
     if (b.dead) continue;
     // bigs
@@ -1589,7 +1624,7 @@ function setW(id, v) { v = Math.round(v * 1000) / 10; if (hudCache[id] !== v) { 
 function bump(el) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
 function updateHUD() {
   if (!G || G.state === 'menu') return;
-  setTxt('#lvlName', `Level ${G.L}`);
+  setTxt('#lvlName', `Level ${G.L} · ${Math.floor(100 * clamp(G.kills / Math.max(1, G.total), 0, 1))}%`);
   setW('#progFill', clamp(G.kills / Math.max(1, G.total), 0, 1));
   const coins = String(save.coins + G.coinsEarned); if (hudCache.coins !== coins) { setTxt('#coinTxt', coins); hudCache.coins = coins; }
   setTxt('#weapName', `T${WEAPONS[G.weapon].tier} ${WEAPONS[G.weapon].name}`); setTxt('#weapLvl', '★'.repeat(G.wlvl));
