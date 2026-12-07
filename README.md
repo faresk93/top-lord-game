@@ -47,6 +47,22 @@ Five worlds (Harbor Run, Sunset Pier, Midnight Bridge, Toxic Bay, Lava Gulf) cyc
 Recruits teleport straight into formation; the front ranks fire with aim assist. Visuals: PBR lighting with sky reflections, animated waves, contact shadows, blood decals, ragdoll knockbacks (punch traps knock zombies into the sea), muzzle flashes and a colour-graded bloom pass.
 Progress is saved in `localStorage`. Graphics auto-drop to LOW on slow devices (toggle in the pause menu).
 
+## 3D models (Blender)
+Soldiers, every zombie type, the brute, the three giant villains (Warlord, Abomination, Titan), the burning car wrecks and the
+suspension towers are modelled procedurally in Blender by `assets/src/build_models.py` and exported to `assets/models/*.glb`
+(source scene: `assets/src/models.blend`). Rebuild them with:
+
+```bash
+blender -b -P assets/src/build_models.py -- all
+```
+
+Mesh names encode the animation part and tint mask (`p<part>m<mask>_*`); the game merges each GLB into one instanced
+geometry driven by a vertex-shader walk cycle, so hundreds of zombies stay cheap. If a model fails to load, the procedural
+fallback characters are used.
+
+Villains are colossal (bosses stand ~18 m tall): the ground shakes with every step, an aura light follows them, a boss
+health bar appears, the camera pulls back to frame them, and they crash onto the bridge when they fall.
+
 ## Run locally
 ES modules need an HTTP server:
 
